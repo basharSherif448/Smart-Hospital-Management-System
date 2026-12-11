@@ -1,0 +1,65 @@
+package backend.model;
+
+import backend.util.ValidationHelper;
+
+public class User extends Person {
+    private String username;
+    private String password;
+    private Role role;
+    private boolean active;
+
+    public User(String id, String name, String phone, String email,
+                String username, String password, Role role, boolean active) {
+        super(id, name, phone, email);
+        setUsername(username);
+        setPassword(password);
+        setRole(role);
+        setActive(active);
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public void setUsername(String username) {
+        if (!ValidationHelper.isValidString(username)) {
+            throw new IllegalArgumentException("Username cannot be empty.");
+        }
+        this.username = username.trim();
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        if (!ValidationHelper.isValidString(password) || password.trim().length() < 4) {
+            throw new IllegalArgumentException("Password must be at least 4 characters.");
+        }
+        this.password = password.trim();
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        if (role == null) {
+            throw new IllegalArgumentException("Role cannot be null.");
+        }
+        this.role = role;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + "," + username + "," + password + "," + role + "," + active;
+    }
+}
