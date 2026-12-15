@@ -7,9 +7,7 @@ import backend.util.ValidationHelper;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 public class DoctorHandler {
     private final FileOperator<Doctor> fileOperator;
@@ -29,7 +27,6 @@ public class DoctorHandler {
     public List<Doctor> loadDoctors() {
         List<String> lines = fileOperator.load();
         List<Doctor> doctors = new ArrayList<>();
-        Set<String> seenIds = new HashSet<>();
 
         for (String line : lines) {
             if (line == null || line.trim().isEmpty()) {
@@ -46,7 +43,7 @@ public class DoctorHandler {
 
             try {
                 String id = parts[0].trim();
-                if (seenIds.contains(id.toLowerCase())) {
+                if (containsId(doctors, id)) {
                     continue;
                 }
 
@@ -55,7 +52,7 @@ public class DoctorHandler {
                 String email = parts[3].trim();
                 String username = parts[4].trim();
                 String password = parts[5].trim();
-                // parts[6] is Role.DOCTOR
+
                 String activeStr = parts[7].trim().toLowerCase();
                 if (!activeStr.equals("true") && !activeStr.equals("false")) {
                     continue;
@@ -91,7 +88,6 @@ public class DoctorHandler {
                         slotDurationMinutes, consultationFee
                 );
                 doctors.add(doctor);
-                seenIds.add(id.toLowerCase());
             } catch (Exception e) {
                 // Skip malformed CSV row
             }
@@ -111,5 +107,14 @@ public class DoctorHandler {
             throw new IllegalArgumentException("Doctor list cannot be null.");
         }
         fileOperator.saveAll(doctors);
+    }
+
+    private boolean containsId(List<Doctor> doctors, String id) {
+        for (Doctor d : doctors) {
+            if (d.getId().equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
