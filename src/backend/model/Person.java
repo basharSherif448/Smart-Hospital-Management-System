@@ -1,6 +1,6 @@
-package backend.model;
+package BackEnd.model;
 
-import backend.util.ValidationHelper;
+import BackEnd.util.ValidationHelper;
 
 public abstract class Person {
     private String id;

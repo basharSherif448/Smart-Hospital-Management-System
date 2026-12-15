@@ -1,6 +1,6 @@
-package backend.model;
+package BackEnd.model;
 
-import backend.util.ValidationHelper;
+import BackEnd.util.ValidationHelper;
 
 public class User extends Person {
     private String username;
