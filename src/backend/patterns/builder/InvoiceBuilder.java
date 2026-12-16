@@ -1,4 +1,4 @@
-package backend.patterns;
+package backend.patterns.builder;
 
 import backend.model.Invoice;
 import backend.model.InvoiceItem;
