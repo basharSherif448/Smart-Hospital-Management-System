@@ -1,4 +1,4 @@
-package BackEnd.model;
+package backend.model;
 
 public enum Role {
     ADMIN,

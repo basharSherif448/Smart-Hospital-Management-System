@@ -1,9 +1,8 @@
-package BackEnd.util;
+package backend.util;
 
 import java.math.BigDecimal;
 
 public class ValidationHelper {
-<<<<<<< HEAD
     public static boolean isValidString(String data) {
         return data != null && !data.trim().isEmpty()
                 && !data.contains(",")
@@ -57,12 +56,9 @@ public class ValidationHelper {
         return isValidString(password)&& password.length() >= 5
                 && password.length() <= 64;
     }
-}
-=======
-
-    public static boolean isValidString(String value) {
-        return value != null && !value.trim().isEmpty();
-    }
+ //   public static boolean isValidString(String value) {
+   //     return value != null && !value.trim().isEmpty();
+    //}
 
     public static boolean isValidPhone(String phone) {
         if (!isValidString(phone)) {
@@ -86,4 +82,3 @@ public class ValidationHelper {
         return value >= 0;
     }
 }
->>>>>>> 375852d311b78c267a00af379bb68b8d0c1bdbf8
