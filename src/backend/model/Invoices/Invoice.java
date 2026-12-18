@@ -1,5 +1,7 @@
-package backend.model;
+package backend.model.Invoices;
 
+import backend.model.enums.InvoiceState;
+import backend.model.Payment;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.util.ArrayList;

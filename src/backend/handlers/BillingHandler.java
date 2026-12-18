@@ -1,8 +1,8 @@
-package backend.handler;
+package backend.handlers;
 
-import backend.model.Invoice;
-import backend.model.InvoiceItem;
-import backend.model.InvoiceState;
+import backend.model.Invoices.Invoice;
+import backend.model.Invoices.InvoiceItem;
+import backend.model.enums.InvoiceState;
 import backend.model.Payment;
 import backend.repository.FileOperator;
 import backend.util.ValidationHelper;
@@ -15,8 +15,9 @@ public class BillingHandler {
     private final FileOperator<Invoice> invoiceFile;
     private final FileOperator<InvoiceItem> itemFile;
     private final FileOperator<Payment> paymentFile;
+    private static BillingHandler instance;
 
-    public BillingHandler(String invoicePath, String itemPath, String paymentPath) {
+    private BillingHandler(String invoicePath, String itemPath, String paymentPath) {
         if (!ValidationHelper.isValidString(invoicePath)
                 || !ValidationHelper.isValidString(itemPath)
                 || !ValidationHelper.isValidString(paymentPath)) {
@@ -25,6 +26,12 @@ public class BillingHandler {
         this.invoiceFile = new FileOperator<>(invoicePath.trim());
         this.itemFile = new FileOperator<>(itemPath.trim());
         this.paymentFile = new FileOperator<>(paymentPath.trim());
+    }
+    public static BillingHandler getInstance() {
+        if (instance == null) {
+            instance=new BillingHandler("data/invoices.csv","data/invoices_items.csv","data/payments.csv");
+        }
+        return instance;
     }
 
     public List<Invoice> loadInvoices() {

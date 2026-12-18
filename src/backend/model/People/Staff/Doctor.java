@@ -1,5 +1,7 @@
-package backend.model;
+package backend.model.People.Staff;
 
+import backend.model.Department;
+import backend.model.enums.Role;
 import backend.util.ValidationHelper;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
@@ -17,10 +19,10 @@ public class Doctor extends User {
     private double consultationFee;
 
     public Doctor(String id, String name, String phone, String email,
-                  String username, String password, boolean active,
+                  String username, String password,
                   Department department, String specialty, List<DayOfWeek> workingDays,
                   LocalTime startTime, LocalTime endTime, int slotDurationMinutes, double consultationFee) {
-        super(id, name, phone, email, username, password, Role.DOCTOR, active);
+        super(id, name, phone, email, username, password, Role.DOCTOR);
         setDepartment(department);
         setSpecialty(specialty);
         setWorkingDays(workingDays);

@@ -1,5 +1,7 @@
-package backend.model;
+package backend.model.People.Staff;
 
+import backend.model.People.Person;
+import backend.model.enums.Role;
 import backend.util.ValidationHelper;
 
 public class User extends Person {
@@ -9,12 +11,12 @@ public class User extends Person {
     private boolean active;
 
     public User(String id, String name, String phone, String email,
-                String username, String password, Role role, boolean active) {
+                String username, String password, Role role) {
         super(id, name, phone, email);
         setUsername(username);
         setPassword(password);
         setRole(role);
-        setActive(active);
+        setActive();
     }
 
     public String getUsername() {
@@ -56,6 +58,9 @@ public class User extends Person {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+    public void setActive(){
+        this.active = true;
     }
 
     @Override

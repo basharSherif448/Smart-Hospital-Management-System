@@ -1,8 +1,9 @@
-package backend.handler;
+package backend.managers;
 
-import backend.model.Invoice;
-import backend.model.InvoiceItem;
-import backend.model.InvoiceState;
+import backend.handlers.BillingHandler;
+import backend.model.Invoices.Invoice;
+import backend.model.Invoices.InvoiceItem;
+import backend.model.enums.InvoiceState;
 import backend.model.Payment;
 import backend.patterns.InvoiceBuilder;
 import backend.util.ValidationHelper;
@@ -15,15 +16,24 @@ public class BillingManager {
     private final BillingHandler handler;
     private final PatientManager patientManager;
     private final List<Invoice> invoices;
+    private static BillingManager instance;
 
-    public BillingManager(BillingHandler handler, PatientManager patientManager) {
-        if (handler == null || patientManager == null) {
+    private BillingManager(PatientManager patientManager) {
+        if (patientManager == null) {
             throw new IllegalArgumentException("BillingHandler and PatientManager cannot be null.");
         }
-        this.handler = handler;
+        this.handler =BillingHandler.getInstance();
         this.patientManager = patientManager;
         this.invoices = handler.loadInvoices();
     }
+
+    public static BillingManager getInstance() {
+        if (instance == null) {
+            instance = new BillingManager(PatientManager.getInstance());
+        }
+        return instance;
+    }
+
 
     public Invoice createInvoice(String patientId, String appointmentId,
                                  List<InvoiceItem> items, double discount) {

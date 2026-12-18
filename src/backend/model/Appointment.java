@@ -1,5 +1,6 @@
 package backend.model;
 
+import backend.model.enums.AppointmentStatus;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.time.LocalTime;
