@@ -1,6 +1,9 @@
-package backend.handler;
+package backend.handlers;
 
 import backend.model.*;
+import backend.model.enums.AppointmentStatus;
+import backend.model.enums.Priority;
+import backend.model.enums.QueueStatus;
 import backend.repository.Repository;
 
 import java.time.LocalTime;

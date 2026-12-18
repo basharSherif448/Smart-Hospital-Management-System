@@ -1,8 +1,8 @@
-package backend.manager;
+package backend.managers;
 
-import backend.handler.QueueHandler;
+import backend.handlers.QueueHandler;
 import backend.model.QueueTicket;
-import backend.model.Priority;
+import backend.model.enums.Priority;
 
 import java.util.List;
 

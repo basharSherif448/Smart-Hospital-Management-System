@@ -1,6 +1,10 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.AppointmentHandler;
 import backend.model.*;
+import backend.model.People.Patient;
+import backend.model.People.Staff.Doctor;
+import backend.model.enums.AppointmentStatus;
 import backend.util.ValidationHelper;
 
 import java.time.LocalDate;

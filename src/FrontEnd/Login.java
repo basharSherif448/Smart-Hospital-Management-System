@@ -8,33 +8,21 @@ import backend.util.ValidationHelper;
 import java.awt.*;
 import javax.swing.*;
 
-/**
- * Login window allowing users to sign in with username, password, and selected role.
- */
 public class Login {
-    // Input fields and role selector dropdown (always enabled, no checkbox)
     private final JTextField usernameField = new JTextField(25);
     private final JPasswordField passwordField = new JPasswordField(25);
     private final JComboBox<Role> roleComboBox = new JComboBox<>(Role.values());
 
-    // Action buttons and main window frame
     private final JButton loginButton = new JButton("Login");
     private final JButton exitButton = new JButton("Exit");
     private final JFrame loginFrame = new JFrame();
 
-    // Shared singleton manager handling credential and role checks
     private final UserManager userManager = UserManager.getInstance();
 
-    /**
-     * Constructs and displays the login GUI.
-     */
     public Login() {
         initializeLoginGui();
     }
 
-    /**
-     * Builds the styled Swing layout, form fields, dropdown, buttons, and listeners.
-     */
     public void initializeLoginGui() {
         // Configure top-level frame properties
         loginFrame.setTitle("Smart Hospital Management System");
@@ -55,7 +43,6 @@ public class Login {
                 BorderFactory.createEmptyBorder(25, 30, 25, 30)
         ));
 
-        // Title and subtitle header section
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
         titlePanel.setOpaque(false);
@@ -74,7 +61,6 @@ public class Login {
         titlePanel.add(Box.createVerticalStrut(6));
         titlePanel.add(subtitleLabel);
 
-        // Form grid holding username, password, and account role dropdown
         JPanel inputPanel = new JPanel(new GridBagLayout());
         inputPanel.setOpaque(false);
         GridBagConstraints gbc = new GridBagConstraints();
@@ -104,7 +90,6 @@ public class Login {
         roleComboBox.setFont(fieldFont);
         roleComboBox.setPreferredSize(new Dimension(200, 32));
 
-        // Row 0: Username label and text field
         gbc.gridx = 0;
         gbc.gridy = 0;
         gbc.weightx = 0.0;
@@ -114,7 +99,6 @@ public class Login {
         gbc.weightx = 1.0;
         inputPanel.add(usernameField, gbc);
 
-        // Row 1: Password label and password field
         gbc.gridx = 0;
         gbc.gridy = 1;
         gbc.weightx = 0.0;
@@ -124,7 +108,6 @@ public class Login {
         gbc.weightx = 1.0;
         inputPanel.add(passwordField, gbc);
 
-        // Row 2: Role label and dropdown selector
         gbc.gridx = 0;
         gbc.gridy = 2;
         gbc.weightx = 0.0;
@@ -134,7 +117,6 @@ public class Login {
         gbc.weightx = 1.0;
         inputPanel.add(roleComboBox, gbc);
 
-        // Bottom button bar containing Login and Exit buttons
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
         buttonPanel.setOpaque(false);
 
@@ -157,12 +139,10 @@ public class Login {
         buttonPanel.add(loginButton);
         buttonPanel.add(exitButton);
 
-        // Wire button and Enter-key actions
         loginButton.addActionListener(e -> checkLogin());
         passwordField.addActionListener(e -> checkLogin());
         exitButton.addActionListener(e -> loginFrame.dispose());
 
-        // Assemble card and frame
         cardPanel.add(titlePanel, BorderLayout.NORTH);
         cardPanel.add(inputPanel, BorderLayout.CENTER);
         cardPanel.add(buttonPanel, BorderLayout.SOUTH);
@@ -176,16 +156,11 @@ public class Login {
         loginFrame.setVisible(true);
     }
 
-    /**
-     * Validates inputs, checks username/password against UserManager, verifies
-     * the account matches the selected role, and opens MainFrame on success.
-     */
     private void checkLogin() {
         String username = usernameField.getText().trim();
         String password = new String(passwordField.getPassword()).trim();
         Role selectedRole = (Role) roleComboBox.getSelectedItem();
 
-        // Check for missing inputs using ValidationHelper
         if (!ValidationHelper.isValidString(username) || !ValidationHelper.isValidString(password)) {
             new ErrorBox("Please enter both username and password.");
             return;
@@ -195,7 +170,6 @@ public class Login {
             return;
         }
 
-        // First verify username and password exist for an active account
         User loggedInUser = userManager.authenticate(username, password);
         if (loggedInUser == null) {
             new ErrorBox("Invalid username or password.");
@@ -204,7 +178,6 @@ public class Login {
             return;
         }
 
-        // Verify the authenticated account matches the role chosen in the dropdown
         if (loggedInUser.getRole() != selectedRole) {
             new ErrorBox("Role mismatch: this account is not registered as " + selectedRole + ".");
             passwordField.setText("");
@@ -212,7 +185,6 @@ public class Login {
             return;
         }
 
-        // Close login window and launch the main dashboard
         loginFrame.dispose();
         MainFrame mainFrame = new MainFrame();
         mainFrame.setVisible(true);
