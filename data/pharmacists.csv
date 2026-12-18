@@ -1,3 +1,3 @@
-id,name,phone,active
-PH-001,Ahmed Hassan,01000000001,true
-PH-002,Mona Ali,01000000002,true
+id,name,phone,email,username,password,role,active,licenseNumber
+PH-101,Youssef Pharmacy,01000000003,pharma@careflow.com,pharma,pharma123,PHARMACIST,true,LIC-EG-4012
+PH-102,Mona Ali,01000000013,mona.p@careflow.com,monap,pass1234,PHARMACIST,true,LIC-EG-4099

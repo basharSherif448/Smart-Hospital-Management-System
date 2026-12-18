@@ -14,7 +14,7 @@ public class LowStockObserver implements DispensingObserver {
     private final List<String> alerts = new ArrayList<>();
 
     @Override
-    public synchronized void onDispensed(DispenseRecord record, Medication medication, int remainingStock) {
+    public void onDispensed(DispenseRecord record, Medication medication, int remainingStock) {
         if (record == null || medication == null) return;
         if (remainingStock <= medication.getReorderLevel()) {
             alerts.add("LOW STOCK: " + medication.getName() + " (" + medication.getId()
@@ -24,9 +24,9 @@ public class LowStockObserver implements DispensingObserver {
     }
 
     /** Returns a read-only snapshot of all low-stock alerts received. */
-    public synchronized List<String> getAlerts() {
+    public List<String> getAlerts() {
         return Collections.unmodifiableList(new ArrayList<>(alerts));
     }
 
-    public synchronized void clearAlerts() { alerts.clear(); }
+    public void clearAlerts() { alerts.clear(); }
 }

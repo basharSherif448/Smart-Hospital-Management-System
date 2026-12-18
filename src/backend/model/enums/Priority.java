@@ -1,7 +1,7 @@
 package backend.model.enums;
 
 public enum Priority {
-    NORMAL,
+    URGENT,
     HIGH,
-    URGENT
+    NORMAL
 }

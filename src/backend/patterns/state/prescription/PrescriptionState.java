@@ -1,6 +1,6 @@
 package backend.patterns.state.prescription;
 
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 
 public interface PrescriptionState {
     PrescriptionStatus getStatus();

@@ -2,7 +2,7 @@ package backend.handlers;
 
 import backend.model.Prescription;
 import backend.model.PrescriptionItem;
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 import backend.repository.FileOperator;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;

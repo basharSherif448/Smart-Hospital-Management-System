@@ -3,7 +3,7 @@ package backend.managers;
 import backend.handlers.MedicalRecordHandler;
 import backend.model.MedicalRecord;
 import backend.model.TestRequest;
-import backend.model.TestRequestStatus;
+import backend.model.enums.TestRequestStatus;
 import backend.util.ValidationHelper;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ public class MedicalRecordManager {
         this.testRequests = handler.loadTestRequests();
     }
 
-    public synchronized MedicalRecord createMedicalRecord(String id, String patientId, String doctorId,
+    public MedicalRecord createMedicalRecord(String id, String patientId, String doctorId,
             String appointmentId, LocalDateTime visitDateTime, String bloodPressure, int heartRate,
             double temperatureC, int oxygenSaturation, String symptoms, String diagnosis, String notes) {
         if (findById(id) != null) throw new IllegalArgumentException("Medical record ID already exists: " + id);
@@ -34,7 +34,7 @@ public class MedicalRecordManager {
         return record;
     }
 
-    public synchronized void updateClinicalDetails(String recordId, String bloodPressure, int heartRate,
+    public void updateClinicalDetails(String recordId, String bloodPressure, int heartRate,
             double temperatureC, int oxygenSaturation, String symptoms, String diagnosis, String notes) {
         MedicalRecord record = requireRecord(recordId);
         String oldBP = record.getBloodPressure(), oldSymptoms = record.getSymptoms();
@@ -54,7 +54,7 @@ public class MedicalRecordManager {
         }
     }
 
-    public synchronized TestRequest requestTest(String id, String medicalRecordId, String testName, String instructions) {
+    public TestRequest requestTest(String id, String medicalRecordId, String testName, String instructions) {
         MedicalRecord record = requireRecord(medicalRecordId);
         if (findTestById(id) != null) throw new IllegalArgumentException("Test request ID already exists: " + id);
         TestRequest request = new TestRequest(id, record.getId(), record.getPatientId(), record.getDoctorId(),
@@ -65,8 +65,8 @@ public class MedicalRecordManager {
         return request;
     }
 
-    public synchronized void completeTestRequest(String requestId) { changeTestStatus(requestId, true); }
-    public synchronized void cancelTestRequest(String requestId) { changeTestStatus(requestId, false); }
+    public void completeTestRequest(String requestId) { changeTestStatus(requestId, true); }
+    public void cancelTestRequest(String requestId) { changeTestStatus(requestId, false); }
 
     private void changeTestStatus(String id, boolean complete) {
         TestRequest request = findTestById(id);
@@ -81,38 +81,38 @@ public class MedicalRecordManager {
         }
     }
 
-    public synchronized MedicalRecord findById(String id) {
+    public MedicalRecord findById(String id) {
         if (!ValidationHelper.isValidString(id)) return null;
         for (MedicalRecord r : records) if (r.getId().equalsIgnoreCase(id.trim())) return r;
         return null;
     }
-    public synchronized TestRequest findTestById(String id) {
+    public TestRequest findTestById(String id) {
         if (!ValidationHelper.isValidString(id)) return null;
         for (TestRequest r : testRequests) if (r.getId().equalsIgnoreCase(id.trim())) return r;
         return null;
     }
-    public synchronized List<MedicalRecord> getMedicalHistory(String patientId) {
+    public List<MedicalRecord> getMedicalHistory(String patientId) {
         List<MedicalRecord> result = new ArrayList<>();
         if (!ValidationHelper.isValidString(patientId)) return result;
         for (MedicalRecord r : records) if (r.getPatientId().equalsIgnoreCase(patientId.trim())) result.add(r);
         return result;
     }
-    public synchronized List<TestRequest> getTestsForMedicalRecord(String medicalRecordId) {
+    public List<TestRequest> getTestsForMedicalRecord(String medicalRecordId) {
         List<TestRequest> result = new ArrayList<>();
         if (!ValidationHelper.isValidString(medicalRecordId)) return result;
         for (TestRequest r : testRequests) if (r.getMedicalRecordId().equalsIgnoreCase(medicalRecordId.trim())) result.add(r);
         return result;
     }
-    public synchronized List<MedicalRecord> getAllMedicalRecords() { return new ArrayList<>(records); }
-    public synchronized List<TestRequest> getAllTestRequests() { return new ArrayList<>(testRequests); }
-    public synchronized void saveChanges() {
+    public List<MedicalRecord> getAllMedicalRecords() { return new ArrayList<>(records); }
+    public List<TestRequest> getAllTestRequests() { return new ArrayList<>(testRequests); }
+    public void saveChanges() {
         handler.saveAllMedicalRecords(records);
         handler.saveAllTestRequests(testRequests);
     }
-    public synchronized String generateNextMedicalRecordId() {
+    public String generateNextMedicalRecordId() {
         return "MR-" + (nextNumber(records, true) + 1);
     }
-    public synchronized String generateNextTestRequestId() {
+    public String generateNextTestRequestId() {
         return "TR-" + (nextNumber(testRequests, false) + 1);
     }
     private int nextNumber(List<?> list, boolean medical) {

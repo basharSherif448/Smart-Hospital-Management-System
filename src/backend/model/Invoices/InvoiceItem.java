@@ -19,8 +19,8 @@ public class InvoiceItem {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity must be positive.");
         }
-        if (unitPrice < 0) {
-            throw new IllegalArgumentException("Unit price cannot be negative.");
+        if (!Double.isFinite(unitPrice) || unitPrice < 0) {
+            throw new IllegalArgumentException("Unit price must be a finite non-negative number.");
         }
         this.id = id.trim();
         this.invoiceId = invoiceId.trim();

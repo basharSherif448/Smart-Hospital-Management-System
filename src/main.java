@@ -1,10 +1,11 @@
 import FrontEnd.Login;
-import javax.swing.SwingUtilities;
+import FrontEnd.util.UiTheme;
+import backend.patterns.proxy.AuthProxy;
 
 public class main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
-            Login start= new Login();
-        });
+        UiTheme.applySystemLookAndFeel();
+        AuthProxy authProxy = new AuthProxy();
+        new Login(authProxy);
     }
 }

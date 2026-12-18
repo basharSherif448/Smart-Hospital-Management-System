@@ -24,8 +24,8 @@ public class User extends Person {
     }
 
     public void setUsername(String username) {
-        if (!ValidationHelper.isValidString(username)) {
-            throw new IllegalArgumentException("Username cannot be empty.");
+        if (!ValidationHelper.isValidUsername(username)) {
+            throw new IllegalArgumentException("Username must be 3-20 characters (letters, digits, or underscore only).");
         }
         this.username = username.trim();
     }
@@ -35,8 +35,8 @@ public class User extends Person {
     }
 
     public void setPassword(String password) {
-        if (!ValidationHelper.isValidString(password) || password.trim().length() < 4) {
-            throw new IllegalArgumentException("Password must be at least 4 characters.");
+        if (!ValidationHelper.isValidPassword(password)) {
+            throw new IllegalArgumentException("Password must be 4-64 characters with no spaces or commas.");
         }
         this.password = password.trim();
     }

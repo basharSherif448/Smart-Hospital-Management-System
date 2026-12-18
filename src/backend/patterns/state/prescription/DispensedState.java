@@ -1,6 +1,6 @@
 package backend.patterns.state.prescription;
 
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 
 public class DispensedState implements PrescriptionState {
     @Override public PrescriptionStatus getStatus() { return PrescriptionStatus.DISPENSED; }

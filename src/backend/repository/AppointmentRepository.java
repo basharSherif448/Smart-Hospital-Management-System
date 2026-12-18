@@ -1,17 +1,67 @@
 package backend.repository;
 
 import backend.model.Appointment;
-
+import backend.model.enums.AppointmentStatus;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+/** CSV-backed repository for appointments (data/appointments.csv). */
 public class AppointmentRepository implements Repository<Appointment> {
-
     private final List<Appointment> appointments;
+    private final FileOperator<Appointment> fileOperator;
 
     public AppointmentRepository() {
+        this("data/appointments.csv");
+    }
+
+    public AppointmentRepository(String filePath) {
+        this.fileOperator = (filePath == null || filePath.trim().isEmpty())
+                ? null
+                : new FileOperator<>(filePath.trim());
         this.appointments = new ArrayList<>();
+        if (this.fileOperator != null) {
+            loadFromFile();
+        }
+    }
+
+    private void loadFromFile() {
+        appointments.clear();
+        for (String line : fileOperator.load()) {
+            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) {
+                continue;
+            }
+            String[] p = line.split(",", -1);
+            if (p.length != 9) {
+                continue;
+            }
+            try {
+                String id = p[0].trim();
+                if (findById(id).isPresent()) continue;
+                Appointment appointment = new Appointment(
+                        id,
+                        p[1].trim(),
+                        p[2].trim(),
+                        p[3].trim(),
+                        LocalDate.parse(p[4].trim()),
+                        LocalTime.parse(p[5].trim()),
+                        LocalTime.parse(p[6].trim()),
+                        AppointmentStatus.valueOf(p[7].trim().toUpperCase()),
+                        p[8].trim()
+                );
+                appointments.add(appointment);
+            } catch (RuntimeException ignored) {
+                // Skip malformed CSV rows safely
+            }
+        }
+    }
+
+    private void persist() {
+        if (fileOperator != null) {
+            fileOperator.saveAll(appointments);
+        }
     }
 
     @Override
@@ -19,12 +69,16 @@ public class AppointmentRepository implements Repository<Appointment> {
         if (appointment == null) {
             throw new IllegalArgumentException("Appointment cannot be null.");
         }
-
         if (findById(appointment.getId()).isPresent()) {
             throw new IllegalArgumentException("Appointment already exists.");
         }
-
         appointments.add(appointment);
+        try {
+            persist();
+        } catch (RuntimeException e) {
+            appointments.remove(appointment);
+            throw e;
+        }
     }
 
     @Override
@@ -32,13 +86,11 @@ public class AppointmentRepository implements Repository<Appointment> {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("Appointment ID cannot be empty.");
         }
-
         for (Appointment appointment : appointments) {
             if (appointment.getId().equalsIgnoreCase(id.trim())) {
                 return Optional.of(appointment);
             }
         }
-
         return Optional.empty();
     }
 
@@ -52,14 +104,19 @@ public class AppointmentRepository implements Repository<Appointment> {
         if (appointment == null) {
             throw new IllegalArgumentException("Appointment cannot be null.");
         }
-
         for (int i = 0; i < appointments.size(); i++) {
             if (appointments.get(i).getId().equalsIgnoreCase(appointment.getId())) {
+                Appointment previous = appointments.get(i);
                 appointments.set(i, appointment);
+                try {
+                    persist();
+                } catch (RuntimeException e) {
+                    appointments.set(i, previous);
+                    throw e;
+                }
                 return;
             }
         }
-
         throw new IllegalArgumentException("Appointment not found.");
     }
 
@@ -68,13 +125,23 @@ public class AppointmentRepository implements Repository<Appointment> {
         if (id == null || id.trim().isEmpty()) {
             throw new IllegalArgumentException("Appointment ID cannot be empty.");
         }
-
-        boolean removed = appointments.removeIf(
-                appointment -> appointment.getId().equalsIgnoreCase(id.trim())
-        );
-
-        if (!removed) {
+        Appointment removedItem = null;
+        int index = -1;
+        for (int i = 0; i < appointments.size(); i++) {
+            if (appointments.get(i).getId().equalsIgnoreCase(id.trim())) {
+                removedItem = appointments.remove(i);
+                index = i;
+                break;
+            }
+        }
+        if (removedItem == null) {
             throw new IllegalArgumentException("Appointment not found.");
+        }
+        try {
+            persist();
+        } catch (RuntimeException e) {
+            appointments.add(index, removedItem);
+            throw e;
         }
     }
 }

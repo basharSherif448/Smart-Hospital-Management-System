@@ -38,10 +38,10 @@ public class InvoiceBuilder {
     }
 
     public InvoiceBuilder setDiscount(double discount) {
-        if (discount < 0) {
-            throw new IllegalArgumentException("Discount cannot be negative.");
+        if (!Double.isFinite(discount) || discount < 0) {
+            throw new IllegalArgumentException("Discount must be a finite non-negative number.");
         }
-        this.discount = discount;
+        this.discount = Math.round(discount * 100.0) / 100.0;
         return this;
     }
 
@@ -60,14 +60,18 @@ public class InvoiceBuilder {
         for (InvoiceItem item : items) {
             subtotal += item.getLineTotal();
         }
-        double appliedDiscount = Math.min(subtotal, discount);
-        double total = subtotal - appliedDiscount;
+        subtotal = Math.round(subtotal * 100.0) / 100.0;
+        if (discount > subtotal + 0.001) {
+            throw new IllegalArgumentException(
+                    String.format("Discount (%.2f) cannot exceed subtotal (%.2f).", discount, subtotal));
+        }
+        double total = Math.round((subtotal - discount) * 100.0) / 100.0;
         InvoiceState initialState = (total == 0.0) ? InvoiceState.PAID : InvoiceState.UNPAID;
 
         return new Invoice(
                 id, patientId, appointmentId, issueDate,
-                appliedDiscount > 0 ? "Discounted" : "Standard",
-                subtotal, appliedDiscount, total,
+                discount > 0 ? "Discounted" : "Standard",
+                subtotal, discount, total,
                 0.0, initialState, items, new ArrayList<>()
         );
     }

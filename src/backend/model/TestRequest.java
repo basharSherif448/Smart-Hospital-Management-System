@@ -1,5 +1,6 @@
 package backend.model;
 
+import backend.model.enums.TestRequestStatus;
 import backend.util.ValidationHelper;
 import java.time.LocalDateTime;
 

@@ -14,8 +14,8 @@ public class Payment {
         if (!ValidationHelper.isValidString(id) || !ValidationHelper.isValidString(invoiceId)) {
             throw new IllegalArgumentException("Payment ID and Invoice ID cannot be empty.");
         }
-        if (amount <= 0) {
-            throw new IllegalArgumentException("Payment amount must be positive.");
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Payment amount must be a finite positive number.");
         }
         if (!ValidationHelper.isValidString(method)) {
             throw new IllegalArgumentException("Payment method cannot be empty.");

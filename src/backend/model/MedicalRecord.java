@@ -27,6 +27,9 @@ public class MedicalRecord {
             throw new IllegalArgumentException("Medical record, patient and doctor IDs are required.");
         }
         if (visitDateTime == null) throw new IllegalArgumentException("Visit date/time is required.");
+        if (visitDateTime.isAfter(LocalDateTime.now().plusMinutes(5))) {
+            throw new IllegalArgumentException("Consultation visit date/time cannot be in the future.");
+        }
         this.id = clean(id);
         this.patientId = clean(patientId);
         this.doctorId = clean(doctorId);
@@ -58,23 +61,42 @@ public class MedicalRecord {
     public String getNotes() { return notes; }
 
     public void setBloodPressure(String value) {
-        if (value == null) value = "";
-        this.bloodPressure = cleanNullable(value);
+        if (!ValidationHelper.isValidBloodPressure(value)) {
+            throw new IllegalArgumentException(
+                    "Invalid blood pressure. Use SYS/DIA format (e.g. 120/80) with systolic 50-260, diastolic 30-160, and systolic > diastolic.");
+        }
+        this.bloodPressure = clean(value);
     }
     public void setHeartRate(int value) {
-        if (value < 0 || value > 300) throw new IllegalArgumentException("Heart rate must be between 0 and 300 bpm.");
+        if (value < 30 || value > 250) {
+            throw new IllegalArgumentException("Heart rate must be between 30 and 250 bpm.");
+        }
         this.heartRate = value;
     }
     public void setTemperatureC(double value) {
-        if (!Double.isFinite(value) || value < 0 || value > 50) throw new IllegalArgumentException("Temperature must be between 0 and 50 C.");
-        this.temperatureC = value;
+        if (!Double.isFinite(value) || value < 30.0 || value > 45.0) {
+            throw new IllegalArgumentException("Body temperature must be between 30.0 and 45.0 °C.");
+        }
+        this.temperatureC = Math.round(value * 10.0) / 10.0;
     }
     public void setOxygenSaturation(int value) {
-        if (value < 0 || value > 100) throw new IllegalArgumentException("Oxygen saturation must be between 0 and 100%.");
+        if (value < 50 || value > 100) {
+            throw new IllegalArgumentException("Oxygen saturation (SpO2) must be between 50 and 100%.");
+        }
         this.oxygenSaturation = value;
     }
-    public void setSymptoms(String value) { this.symptoms = cleanNullable(value); }
-    public void setDiagnosis(String value) { this.diagnosis = cleanNullable(value); }
+    public void setSymptoms(String value) {
+        if (!ValidationHelper.isValidString(value)) {
+            throw new IllegalArgumentException("Symptoms cannot be empty.");
+        }
+        this.symptoms = clean(value);
+    }
+    public void setDiagnosis(String value) {
+        if (!ValidationHelper.isValidString(value)) {
+            throw new IllegalArgumentException("Diagnosis cannot be empty.");
+        }
+        this.diagnosis = clean(value);
+    }
     public void setNotes(String value) { this.notes = cleanNullable(value); }
 
     @Override public String toString() {

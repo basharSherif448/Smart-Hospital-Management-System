@@ -5,5 +5,6 @@ public enum QueueStatus {
     CALLED,
     IN_CONSULTATION,
     SKIPPED,
-    DONE
+    DONE,
+    CANCELLED
 }

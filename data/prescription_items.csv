@@ -1,1 +1,5 @@
-id,prescriptionId,medicationId,dosage,frequency,durationDays,instructions,quantityPrescribed,quantityDispensed
+RX-1001-I1,RX-1001,MED-1001,500mg,Twice daily,5,After meals,10,10
+RX-1001-I2,RX-1001,MED-1003,400mg,As needed,3,For discomfort,6,0
+RX-1002-I1,RX-1002,MED-1001,500mg,Once daily,7,Morning,10,10
+RX-1003-I1,RX-1003,MED-1001,500mg,once daily,5,After meals,10,10
+RX-1004-I1,RX-1004,MED-1001,500mg,once daily,5,After meals,10,0

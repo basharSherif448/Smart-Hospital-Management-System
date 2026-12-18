@@ -155,7 +155,25 @@ public class BillingManager {
                 sum += inv.getAmountPaid();
             }
         }
-        return sum;
+        return Math.round(sum * 100.0) / 100.0;
+    }
+
+    public double getTotalPendingBalance() {
+        double sum = 0.0;
+        for (Invoice inv : invoices) {
+            if (inv.getState() == InvoiceState.UNPAID || inv.getState() == InvoiceState.PARTIALLY_PAID) {
+                sum += inv.getBalanceDue();
+            }
+        }
+        return Math.round(sum * 100.0) / 100.0;
+    }
+
+    public List<Payment> getAllPayments() {
+        List<Payment> all = new ArrayList<>();
+        for (Invoice inv : invoices) {
+            all.addAll(inv.getPayments());
+        }
+        return all;
     }
 
     public List<Invoice> getAllInvoices() {

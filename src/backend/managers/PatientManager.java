@@ -90,18 +90,26 @@ public class PatientManager {
     }
 
     public void deactivatePatient(String id) {
+        setPatientActive(id, false);
+    }
+
+    public void reactivatePatient(String id) {
+        setPatientActive(id, true);
+    }
+
+    private void setPatientActive(String id, boolean active) {
         Patient patient = findById(id);
         if (patient == null) {
             throw new IllegalArgumentException("Patient not found: " + id);
         }
-        if (!patient.isActive()) {
+        if (patient.isActive() == active) {
             return;
         }
-        patient.setActive(false);
+        patient.setActive(active);
         try {
             handler.saveAllPatients(patients);
         } catch (RuntimeException e) {
-            patient.setActive(true);
+            patient.setActive(!active);
             throw e;
         }
     }

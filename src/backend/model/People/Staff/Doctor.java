@@ -39,11 +39,7 @@ public class Doctor extends User {
         if (department == null) {
             throw new IllegalArgumentException("Department cannot be null.");
         }
-        if (this.department != null) {
-            this.department.setDoctorCount(this.department.getDoctorCount() - 1);
-        }
         this.department = department;
-        this.department.setDoctorCount(this.department.getDoctorCount() + 1);
     }
 
     public String getSpecialty() {
@@ -65,7 +61,16 @@ public class Doctor extends User {
         if (workingDays == null || workingDays.isEmpty()) {
             throw new IllegalArgumentException("Doctor must have at least one working day.");
         }
-        this.workingDays = new ArrayList<>(workingDays);
+        List<DayOfWeek> unique = new ArrayList<>();
+        for (DayOfWeek d : workingDays) {
+            if (d == null) {
+                throw new IllegalArgumentException("Working day cannot be null.");
+            }
+            if (!unique.contains(d)) {
+                unique.add(d);
+            }
+        }
+        this.workingDays = unique;
     }
 
     public LocalTime getStartTime() {
@@ -89,8 +94,15 @@ public class Doctor extends User {
     }
 
     public void setSlotDurationMinutes(int slotDurationMinutes) {
-        if (slotDurationMinutes <= 0) {
-            throw new IllegalArgumentException("Slot duration must be positive.");
+        if (slotDurationMinutes < 5 || slotDurationMinutes > 240) {
+            throw new IllegalArgumentException("Slot duration must be between 5 and 240 minutes.");
+        }
+        if (startTime != null && endTime != null) {
+            long shiftMinutes = java.time.Duration.between(startTime, endTime).toMinutes();
+            if (slotDurationMinutes > shiftMinutes) {
+                throw new IllegalArgumentException("Slot duration (" + slotDurationMinutes
+                        + " min) cannot exceed doctor's working shift (" + shiftMinutes + " min).");
+            }
         }
         this.slotDurationMinutes = slotDurationMinutes;
     }
@@ -100,10 +112,10 @@ public class Doctor extends User {
     }
 
     public void setConsultationFee(double consultationFee) {
-        if (consultationFee < 0) {
-            throw new IllegalArgumentException("Consultation fee cannot be negative.");
+        if (!Double.isFinite(consultationFee) || consultationFee < 0) {
+            throw new IllegalArgumentException("Consultation fee must be a valid non-negative number.");
         }
-        this.consultationFee = consultationFee;
+        this.consultationFee = Math.round(consultationFee * 100.0) / 100.0;
     }
 
     @Override

@@ -3,15 +3,19 @@ package backend.repository;
 import backend.util.ValidationHelper;
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
+/**
+ * Single-threaded UTF-8 CSV file persistence helper.
+ * Uses atomic temp-file replacement for saveAll to prevent data corruption on write failure.
+ */
 public class FileOperator<T> {
     private final String filePath;
 
@@ -43,27 +47,38 @@ public class FileOperator<T> {
         }
     }
 
-    public synchronized List<String> load() {
+    public List<String> load() {
         ensureFileExists();
-        List<String> lines = new ArrayList<>();
         File file = new File(filePath);
-
-        try (Scanner scanner = new Scanner(file, "UTF-8")) {
-            while (scanner.hasNextLine()) {
-                lines.add(scanner.nextLine());
-            }
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException("Storage file not found: " + filePath, e);
+        try {
+            return new ArrayList<>(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to read storage file: " + filePath, e);
         }
-        return lines;
     }
 
-    public synchronized void save(T item) {
+    public void save(T item) {
         if (item == null) {
             throw new IllegalArgumentException("Cannot save a null item.");
         }
         ensureFileExists();
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filePath, true))) {
+        File file = new File(filePath);
+        boolean needsLeadingNewline = false;
+        if (file.length() > 0) {
+            try (RandomAccessFile raf = new RandomAccessFile(file, "r")) {
+                raf.seek(file.length() - 1);
+                int lastByte = raf.read();
+                needsLeadingNewline = (lastByte != '\n' && lastByte != '\r');
+            } catch (IOException ignored) {
+                // Fall back to standard append
+            }
+        }
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                file.toPath(), StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+            if (needsLeadingNewline) {
+                writer.newLine();
+            }
             writer.write(item.toString());
             writer.newLine();
         } catch (IOException e) {
@@ -71,7 +86,7 @@ public class FileOperator<T> {
         }
     }
 
-    public synchronized void saveAll(List<T> items) {
+    public void saveAll(List<T> items) {
         if (items == null) {
             throw new IllegalArgumentException("Items list cannot be null.");
         }
@@ -79,7 +94,9 @@ public class FileOperator<T> {
         File targetFile = new File(filePath);
         File tempFile = new File(filePath + ".tmp");
 
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(tempFile, false))) {
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                tempFile.toPath(), StandardCharsets.UTF_8,
+                StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
             for (T item : items) {
                 if (item != null) {
                     writer.write(item.toString());

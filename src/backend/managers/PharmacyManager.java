@@ -2,14 +2,13 @@ package backend.managers;
 
 import backend.handlers.MedicationHandler;
 import backend.model.Medication;
-import backend.model.StockStatus;
+import backend.model.enums.StockStatus;
 import backend.util.ValidationHelper;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Pharmacy inventory logic. Dispensing will be added here once Prescription exists.
- * All methods that change stock are synchronized so two users cannot take the same units.
+ * Pharmacy inventory logic. Updates stock and persists changes reliably to CSV.
  */
 public class PharmacyManager {
     private final MedicationHandler handler;
@@ -23,7 +22,7 @@ public class PharmacyManager {
         this.medications = handler.loadMedications();
     }
 
-    public synchronized void addMedication(Medication newMedication) {
+    public void addMedication(Medication newMedication) {
         if (newMedication == null) {
             throw new IllegalArgumentException("Medication cannot be null.");
         }
@@ -37,7 +36,7 @@ public class PharmacyManager {
         medications.add(newMedication);
     }
 
-    public synchronized void updateMedication(String id, String newCategory,
+    public void updateMedication(String id, String newCategory,
                                                int newReorderLevel, double newUnitPrice) {
         Medication existing = requireMedication(id);
 
@@ -57,7 +56,7 @@ public class PharmacyManager {
         }
     }
 
-    public synchronized void addStock(String id, int quantity) {
+    public void addStock(String id, int quantity) {
         if (quantity <= 0) {
             throw new IllegalArgumentException("Quantity to add must be positive.");
         }
@@ -73,7 +72,7 @@ public class PharmacyManager {
     }
 
     /** Persist the current inventory snapshot (used by dispensing transactions). */
-    public synchronized void saveInventory() {
+    public void saveInventory() {
         handler.saveAllMedications(medications);
     }
 

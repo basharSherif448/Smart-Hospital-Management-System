@@ -43,8 +43,9 @@ public class Patient extends Person {
     }
 
     public void setDateOfBirth(LocalDate dateOfBirth) {
-        if (dateOfBirth == null || dateOfBirth.isAfter(LocalDate.now())) {
-            throw new IllegalArgumentException("Invalid date of birth.");
+        LocalDate today = LocalDate.now();
+        if (dateOfBirth == null || dateOfBirth.isAfter(today) || dateOfBirth.isBefore(today.minusYears(130))) {
+            throw new IllegalArgumentException("Date of birth must be a realistic date (not in the future and age <= 130).");
         }
         this.dateOfBirth = dateOfBirth;
     }
@@ -58,10 +59,10 @@ public class Patient extends Person {
     }
 
     public void setEmergencyContactName(String emergencyContactName) {
-        if (!ValidationHelper.isValidString(emergencyContactName)) {
-            throw new IllegalArgumentException("Emergency contact name cannot be empty.");
+        if (!ValidationHelper.isValidName(emergencyContactName)) {
+            throw new IllegalArgumentException("Emergency contact name must be a valid name (2-50 letters/spaces).");
         }
-        this.emergencyContactName = emergencyContactName.trim().replace(",", " ");
+        this.emergencyContactName = emergencyContactName.trim();
     }
 
     public String getEmergencyContactPhone() {
@@ -72,7 +73,23 @@ public class Patient extends Person {
         if (!ValidationHelper.isValidPhone(emergencyContactPhone)) {
             throw new IllegalArgumentException("Invalid emergency contact phone.");
         }
-        this.emergencyContactPhone = emergencyContactPhone.trim();
+        String cleaned = emergencyContactPhone.trim();
+        if (getPhone() != null && normalizeDigits(cleaned).equals(normalizeDigits(getPhone()))) {
+            throw new IllegalArgumentException("Emergency contact phone cannot be the same as the patient's own phone.");
+        }
+        this.emergencyContactPhone = cleaned;
+    }
+
+    @Override
+    public void setPhone(String phone) {
+        super.setPhone(phone);
+        if (emergencyContactPhone != null && normalizeDigits(emergencyContactPhone).equals(normalizeDigits(phone))) {
+            throw new IllegalArgumentException("Patient phone cannot match the emergency contact phone.");
+        }
+    }
+
+    private static String normalizeDigits(String s) {
+        return s.replaceAll("[^0-9]", "");
     }
 
     public List<String> getAllergies() {

@@ -11,7 +11,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 public class AppointmentManager {
 
@@ -55,9 +54,7 @@ public class AppointmentManager {
 
         validateTimeRange(startTime, endTime);
 
-        if (notes == null) {
-            throw new IllegalArgumentException("Notes cannot be null.");
-        }
+        String safeNotes = (notes == null) ? "" : notes;
 
         Patient patient = patientManager.findById(patientId);
         Doctor doctor = doctorManager.findById(doctorId);
@@ -96,8 +93,7 @@ public class AppointmentManager {
             }
         }
 
-        String appointmentId = "APT-" +
-                UUID.randomUUID().toString().substring(0, 8);
+        String appointmentId = generateNextAppointmentId();
 
         Appointment appointment = new Appointment(
                 appointmentId,
@@ -108,13 +104,31 @@ public class AppointmentManager {
                 startTime,
                 endTime,
                 AppointmentStatus.BOOKED,
-                notes
+                safeNotes
         );
 
         handler.saveAppointment(appointment);
         appointments.add(appointment);
 
         return appointment;
+    }
+
+    public String generateNextAppointmentId() {
+        int max = 200;
+        for (Appointment a : appointments) {
+            String id = a.getId();
+            if (id.startsWith("APT-")) {
+                try {
+                    max = Math.max(max, Integer.parseInt(id.substring(4)));
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        return "APT-" + (max + 1);
+    }
+
+    public void syncFromRepository() {
+        appointments.clear();
+        appointments.addAll(handler.loadAppointments());
     }
 
     public Appointment getAppointmentById(String appointmentId) {
@@ -184,6 +198,11 @@ public class AppointmentManager {
 
         if (appointment.getStatus() != AppointmentStatus.BOOKED) {
             throw new IllegalStateException("Only booked appointments can be rescheduled.");
+        }
+
+        Patient patient = patientManager.findById(appointment.getPatientId());
+        if (patient == null || !patient.isActive()) {
+            throw new IllegalStateException("Cannot reschedule an appointment for an inactive or missing patient.");
         }
 
         validateDate(newDate);

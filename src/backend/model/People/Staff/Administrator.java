@@ -1,76 +1,40 @@
 package backend.model.People.Staff;
 
-import backend.managers.UserManager;
 import backend.model.enums.Role;
-import backend.managers.DepartmentManager;
-import backend.managers.DoctorManager;
-import backend.managers.PatientManager;
-import backend.model.Department;
+import backend.util.ValidationHelper;
 
-import java.time.DayOfWeek;
-import java.time.LocalTime;
-import java.util.List;
-
+/**
+ * Represents a hospital system administrator.
+ * Pure domain model — operational actions are coordinated through managers and HospitalServiceProxy.
+ */
 public class Administrator extends User {
-    private DepartmentManager departmentManager;
-    private DoctorManager doctorManager;
-    private PatientManager patientManager;
-    private UserManager userManager;
+    private String title;
+
     public Administrator(String id, String name, String phone, String email,
-                String username, String password){
-        super(id,name,phone,email,username,password, Role.ADMIN);
-        departmentManager = DepartmentManager.getInstance();
-        doctorManager = DoctorManager.getInstance();
-        patientManager = PatientManager.getInstance();
-        userManager = UserManager.getInstance();
-    }
-    public boolean addDepartment(String id,String name,String description){
-        if(departmentManager.findById(id) == null){
-            Department department = new Department(id, name, description);
-            departmentManager.addDepartment(department);
-            return true;
-        }
-        return false;
-    }
-    public boolean updateDepartment(String id,String name,String description){
-        Department department = departmentManager.findById(id);
-        if(department == null){
-            return false;
-        }
-        department.setName(name);
-        department.setDescription(description);
-        return true;
-    }
-    public boolean removeDepartment(String id,String name){
-        Department department = departmentManager.findById(id);
-        if(department == null){
-            return false;
-        }
-        departmentManager.getAllDepartments().remove(department);
-        return true;
-    }
-    public void addDoctor(String id, String name, String phone, String email, String username, String password, Department department
-    , String specialty, List<DayOfWeek> workingDays, LocalTime startTime,LocalTime endTime, int slotDurationMinutes, double consultationFee){
-        Doctor doc= new Doctor(id,name,phone,email,username,password,department,specialty,workingDays,startTime,endTime,slotDurationMinutes,consultationFee);
-        doctorManager.addDoctor(doc);
-    }
-    public boolean removeDoctor(String id,String name){
-        Doctor doctor = doctorManager.findById(id);
-        if(doctor == null){
-            return false;
-        }
-        doctorManager.getAllDoctors().remove(doctor);
-        return true;
-    }
-    public boolean updateDoctor(String id, String name, String phone, String email, String username, String password, Department department
-            , String specialty, List<DayOfWeek> workingDays, LocalTime startTime,LocalTime endTime, int slotDurationMinutes, double consultationFee){
-        Doctor doctor = doctorManager.findById(id);
-        if(doctor == null){
-            return false;
-        }
-        Doctor updated=new Doctor(id,name,phone,email,username,password,department,specialty,workingDays,startTime,endTime,slotDurationMinutes,consultationFee);
-        doctorManager.updateDoctor(updated);
-        return true;
+                         String username, String password) {
+        this(id, name, phone, email, username, password, "System Administrator");
     }
 
+    public Administrator(String id, String name, String phone, String email,
+                         String username, String password, String title) {
+        super(id, name, phone, email, username, password, Role.ADMIN);
+        setTitle(title);
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        if (!ValidationHelper.isValidString(title)) {
+            this.title = "System Administrator";
+        } else {
+            this.title = title.trim().replace(",", ";");
+        }
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + "," + title;
+    }
 }

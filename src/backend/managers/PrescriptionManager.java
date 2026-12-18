@@ -3,7 +3,7 @@ package backend.managers;
 import backend.handlers.PrescriptionHandler;
 import backend.model.Prescription;
 import backend.model.PrescriptionItem;
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 import backend.patterns.builder.PrescriptionBuilder;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
@@ -20,7 +20,7 @@ public class PrescriptionManager {
         this.prescriptions = handler.loadPrescriptions();
     }
 
-    public synchronized Prescription createPrescription(String patientId, String doctorId,
+    public Prescription createPrescription(String patientId, String doctorId,
                                                          String appointmentId, String notes) {
         if (!ValidationHelper.isValidString(patientId) || !ValidationHelper.isValidString(doctorId)) {
             throw new IllegalArgumentException("Patient ID and doctor ID are required.");
@@ -33,7 +33,7 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    public synchronized Prescription createPrescription(PrescriptionBuilder builder) {
+    public Prescription createPrescription(PrescriptionBuilder builder) {
         if (builder == null) {
             throw new IllegalArgumentException("PrescriptionBuilder cannot be null.");
         }
@@ -51,26 +51,26 @@ public class PrescriptionManager {
         return prescription;
     }
 
-    public synchronized void addItem(String prescriptionId, PrescriptionItem item) {
+    public void addItem(String prescriptionId, PrescriptionItem item) {
         Prescription prescription = requirePrescription(prescriptionId);
         prescription.addItem(item);
         saveWithRollback(prescription);
     }
 
-    public synchronized void rejectPrescription(String id) {
+    public void rejectPrescription(String id) {
         Prescription prescription = requirePrescription(id);
         prescription.reject();
         saveWithRollback(prescription);
     }
 
-    public synchronized void cancelPrescription(String id) {
+    public void cancelPrescription(String id) {
         Prescription prescription = requirePrescription(id);
         prescription.cancel();
         saveWithRollback(prescription);
     }
 
     /** Persist current prescription and item changes after dispensing. */
-    public synchronized void saveChanges() {
+    public void saveChanges() {
         handler.saveAllPrescriptions(prescriptions);
     }
 

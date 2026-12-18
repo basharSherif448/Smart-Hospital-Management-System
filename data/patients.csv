@@ -1,2 +1,6 @@
-P-1001,Omar Hassan,01012345678,omar@example.com,Alexandria,1998-05-14,Mona Hassan,01087654321,Penicillin,true
-P-1002,Nourhan Adel,01098765432,nourhan@example.com,Cairo,1992-11-03,Tarek Adel,01055556666,NONE,true
+P-1001,Omar Hassan,01012345678,omar@example.com,Smouha; Alexandria,1998-05-14,Mona Hassan,01087654321,Penicillin,true
+P-1002,Nourhan Adel,01098765432,nourhan@example.com,Heliopolis; Cairo,1992-11-03,Tarek Adel,01055556666,NONE,true
+P-1003,Youssef Adel,01022223333,youssef.a@example.com,Glim; Alexandria,1988-02-20,Hoda Adel,01077778888,Aspirin,true
+P-1004,Salma Nabil,01033335555,salma.n@example.com,Sporting; Alexandria,2001-07-12,Nabil Saad,01099990000,NONE,true
+P-1005,Karim Mostafa,01066667777,karim.m@example.com,Maadi; Cairo,1975-09-30,Amira Mostafa,01044446666,Sulfa Drugs|Latex,true
+P-1006,Laila Mahmoud,01088881111,laila.m@example.com,Sidi Gaber; Alexandria,2016-03-18,Mahmoud Ali,01011119999,NONE,true

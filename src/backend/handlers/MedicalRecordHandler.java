@@ -2,7 +2,7 @@ package backend.handlers;
 
 import backend.model.MedicalRecord;
 import backend.model.TestRequest;
-import backend.model.TestRequestStatus;
+import backend.model.enums.TestRequestStatus;
 import backend.repository.FileOperator;
 import backend.util.ValidationHelper;
 import java.time.LocalDateTime;

@@ -1,0 +1,3 @@
+id,name,phone,email,username,password,role,active,shift
+REC-101,Mona Reception,01000000002,recep@careflow.com,recep,recep123,RECEPTIONIST,true,Morning
+REC-102,Karim Frontdesk,01000000012,karim.r@careflow.com,karimr,pass1234,RECEPTIONIST,true,Evening

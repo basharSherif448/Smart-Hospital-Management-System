@@ -73,6 +73,8 @@ public class DoctorManager {
         String oldName = existing.getName();
         String oldPhone = existing.getPhone();
         String oldEmail = existing.getEmail();
+        String oldUsername = existing.getUsername();
+        String oldPassword = existing.getPassword();
         Department oldDept = existing.getDepartment();
         String oldSpecialty = existing.getSpecialty();
         List<DayOfWeek> oldDays = new ArrayList<>(existing.getWorkingDays());
@@ -86,6 +88,8 @@ public class DoctorManager {
             existing.setName(updated.getName());
             existing.setPhone(updated.getPhone());
             existing.setEmail(updated.getEmail());
+            existing.setUsername(updated.getUsername());
+            existing.setPassword(updated.getPassword());
             if (!existing.getDepartment().getId().equalsIgnoreCase(targetDept.getId())) {
                 existing.setDepartment(targetDept);
             }
@@ -102,6 +106,8 @@ public class DoctorManager {
             existing.setName(oldName);
             existing.setPhone(oldPhone);
             existing.setEmail(oldEmail);
+            existing.setUsername(oldUsername);
+            existing.setPassword(oldPassword);
             if (!existing.getDepartment().getId().equalsIgnoreCase(oldDept.getId())) {
                 existing.setDepartment(oldDept);
             }
@@ -117,22 +123,56 @@ public class DoctorManager {
     }
 
     public void deactivateDoctor(String id) {
+        setDoctorActive(id, false);
+    }
+
+    public void reactivateDoctor(String id) {
+        setDoctorActive(id, true);
+    }
+
+    private void setDoctorActive(String id, boolean active) {
         Doctor doctor = findById(id);
         if (doctor == null) {
             throw new IllegalArgumentException("Doctor not found: " + id);
         }
-        if (!doctor.isActive()) {
+        if (doctor.isActive() == active) {
             return;
         }
-        doctor.setActive(false);
+        doctor.setActive(active);
         try {
             handler.saveAllDoctors(doctors);
             recalculateDepartmentDoctorCounts();
         } catch (RuntimeException e) {
-            doctor.setActive(true);
+            doctor.setActive(!active);
             recalculateDepartmentDoctorCounts();
             throw e;
         }
+    }
+
+    public Doctor authenticate(String username, String password) {
+        if (!ValidationHelper.isValidString(username) || !ValidationHelper.isValidString(password)) {
+            return null;
+        }
+        for (Doctor d : doctors) {
+            if (d.isActive()
+                    && d.getUsername().equalsIgnoreCase(username.trim())
+                    && d.getPassword().equals(password.trim())) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    public Doctor findByUsername(String username) {
+        if (!ValidationHelper.isValidString(username)) {
+            return null;
+        }
+        for (Doctor d : doctors) {
+            if (d.getUsername().equalsIgnoreCase(username.trim())) {
+                return d;
+            }
+        }
+        return null;
     }
 
     public Doctor findById(String id) {

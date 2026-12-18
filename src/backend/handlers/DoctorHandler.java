@@ -95,6 +95,7 @@ public class DoctorHandler {
                         department, specialty, workingDays, startTime, endTime,
                         slotDurationMinutes, consultationFee
                 );
+                doctor.setActive(active);
                 doctors.add(doctor);
             } catch (Exception e) {
                 // Skip malformed CSV row

@@ -1,5 +1,6 @@
 package backend.model;
 
+import backend.model.enums.PrescriptionStatus;
 import backend.patterns.state.prescription.PrescriptionState;
 import backend.patterns.state.prescription.PrescriptionStateFactory;
 import backend.util.ValidationHelper;
@@ -52,6 +53,10 @@ public class Prescription {
         for (PrescriptionItem existing : items) {
             if (existing.getId().equalsIgnoreCase(item.getId())) {
                 throw new IllegalArgumentException("Duplicate prescription item ID.");
+            }
+            if (existing.getMedicationId().equalsIgnoreCase(item.getMedicationId())) {
+                throw new IllegalArgumentException("Medication " + item.getMedicationId()
+                        + " is already listed on this prescription.");
             }
         }
         items.add(item);

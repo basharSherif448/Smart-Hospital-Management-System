@@ -3,19 +3,19 @@ package backend.managers;
 import backend.handlers.DispensingHandler;
 import backend.model.DispenseRecord;
 import backend.model.Medication;
+import backend.model.People.Staff.Pharmacist;
 import backend.model.Prescription;
 import backend.model.PrescriptionItem;
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 import backend.util.ValidationHelper;
 import backend.patterns.observer.DispensingObserver;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Coordinates dispensing: validates quantities, deducts stock, updates prescription state,
- * and writes an audit log. All dispensing operations are synchronized within this manager.
+ * and writes an audit log. Runs single-threaded with rollback on persistence failure.
  */
 public class DispensingManager {
     private final PharmacyManager pharmacy;
@@ -23,7 +23,7 @@ public class DispensingManager {
     private final DispensingHandler logHandler;
     private final PharmacistManager pharmacists;
     private final List<DispenseRecord> records;
-    private final List<DispensingObserver> observers = new CopyOnWriteArrayList<>();
+    private final List<DispensingObserver> observers = new ArrayList<>();
 
     public DispensingManager(PharmacyManager pharmacy, PrescriptionManager prescriptions,
                              DispensingHandler logHandler, PharmacistManager pharmacists) {
@@ -54,14 +54,14 @@ public class DispensingManager {
      * Dispense a quantity for one prescription item. quantity must be positive and no greater
      * than either the item's remaining prescribed quantity or current medication stock.
      */
-    public synchronized DispenseRecord dispenseItem(String prescriptionId, String itemId,
+    public DispenseRecord dispenseItem(String prescriptionId, String itemId,
                                                        String pharmacistId, int quantity) {
         if (!ValidationHelper.isValidString(prescriptionId) || !ValidationHelper.isValidString(itemId)
                 || !ValidationHelper.isValidString(pharmacistId))
             throw new IllegalArgumentException("Prescription, item and pharmacist IDs are required.");
         if (quantity <= 0) throw new IllegalArgumentException("Dispensing quantity must be positive.");
         PharmacistManager pharmacistManager = pharmacists;
-        backend.model.Pharmacist pharmacist = pharmacistManager.findById(pharmacistId);
+        Pharmacist pharmacist = pharmacistManager.findById(pharmacistId);
         if (pharmacist == null || !pharmacist.isActive()) {
             throw new IllegalArgumentException("Unknown or inactive pharmacist: " + pharmacistId);
         }
@@ -124,8 +124,8 @@ public class DispensingManager {
         }
     }
 
-    public synchronized List<DispenseRecord> getAllRecords() { return new ArrayList<>(records); }
-    public synchronized List<DispenseRecord> getRecordsForPrescription(String prescriptionId) {
+    public List<DispenseRecord> getAllRecords() { return new ArrayList<>(records); }
+    public List<DispenseRecord> getRecordsForPrescription(String prescriptionId) {
         List<DispenseRecord> result=new ArrayList<>();
         if (!ValidationHelper.isValidString(prescriptionId)) return result;
         for (DispenseRecord r:records) if (r.getPrescriptionId().equalsIgnoreCase(prescriptionId.trim())) result.add(r);

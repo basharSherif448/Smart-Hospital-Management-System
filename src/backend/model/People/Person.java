@@ -31,8 +31,8 @@ public abstract class Person {
     }
 
     public void setName(String name) {
-        if (name == null || name.trim().isEmpty() || !ValidationHelper.isValidString(name)) {
-            throw new IllegalArgumentException("Invalid name.");
+        if (!ValidationHelper.isValidName(name)) {
+            throw new IllegalArgumentException("Invalid name. Use letters, spaces, dots, apostrophes, or hyphens (2-50 chars).");
         }
         this.name = name.trim();
     }

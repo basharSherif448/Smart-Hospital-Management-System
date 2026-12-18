@@ -2,7 +2,7 @@ package backend.patterns.builder;
 
 import backend.model.Prescription;
 import backend.model.PrescriptionItem;
-import backend.model.PrescriptionStatus;
+import backend.model.enums.PrescriptionStatus;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +58,10 @@ public class PrescriptionBuilder {
         for (PrescriptionItem existing : items) {
             if (existing.getId().equalsIgnoreCase(item.getId())) {
                 throw new IllegalArgumentException("Duplicate prescription item ID: " + item.getId());
+            }
+            if (existing.getMedicationId().equalsIgnoreCase(item.getMedicationId())) {
+                throw new IllegalArgumentException("Medication " + item.getMedicationId()
+                        + " is already added to this prescription.");
             }
         }
         items.add(item);

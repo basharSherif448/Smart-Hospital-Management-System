@@ -1,5 +1,6 @@
 package backend.model;
 
+import backend.model.enums.StockStatus;
 import backend.util.ValidationHelper;
 
 public class Medication {
@@ -80,10 +81,10 @@ public class Medication {
     }
 
     public void setUnitPrice(double unitPrice) {
-        if (unitPrice < 0) {
-            throw new IllegalArgumentException("Unit price cannot be negative.");
+        if (!Double.isFinite(unitPrice) || unitPrice <= 0) {
+            throw new IllegalArgumentException("Unit price must be a finite positive number.");
         }
-        this.unitPrice = unitPrice;
+        this.unitPrice = Math.round(unitPrice * 100.0) / 100.0;
     }
 
     public StockStatus getStockStatus() {

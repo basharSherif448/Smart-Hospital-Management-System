@@ -31,6 +31,19 @@ public class Invoice {
         if (issueDate == null || state == null) {
             throw new IllegalArgumentException("Issue date and state cannot be null.");
         }
+        if (!Double.isFinite(subtotal) || !Double.isFinite(discount)
+                || !Double.isFinite(total) || !Double.isFinite(amountPaid)) {
+            throw new IllegalArgumentException("Invoice monetary values must be finite numbers.");
+        }
+        if (subtotal < 0 || discount < 0 || total < 0 || amountPaid < 0) {
+            throw new IllegalArgumentException("Invoice monetary values cannot be negative.");
+        }
+        if (discount > subtotal + 0.001) {
+            throw new IllegalArgumentException("Discount cannot exceed subtotal.");
+        }
+        if (amountPaid > total + 0.001) {
+            throw new IllegalArgumentException("Amount paid cannot exceed invoice total.");
+        }
         this.id = id.trim();
         this.patientId = patientId.trim();
         this.appointmentId = (appointmentId == null) ? "" : appointmentId.trim();
@@ -57,7 +70,7 @@ public class Invoice {
             throw new IllegalArgumentException("Payment exceeds remaining balance: " + remaining);
         }
         payments.add(payment);
-        amountPaid += payment.getAmount();
+        amountPaid = Math.round((amountPaid + payment.getAmount()) * 100.0) / 100.0;
         if (amountPaid >= total - 0.001) {
             amountPaid = total;
             state = InvoiceState.PAID;
@@ -67,6 +80,9 @@ public class Invoice {
     }
 
     public void cancel() {
+        if (state == InvoiceState.CANCELLED) {
+            throw new IllegalStateException("Invoice is already cancelled.");
+        }
         if (amountPaid > 0) {
             throw new IllegalStateException("Cannot cancel an invoice that already has payments.");
         }
@@ -82,7 +98,7 @@ public class Invoice {
     public double getDiscount() { return discount; }
     public double getTotal() { return total; }
     public double getAmountPaid() { return amountPaid; }
-    public double getBalanceDue() { return Math.max(0.0, total - amountPaid); }
+    public double getBalanceDue() { return Math.max(0.0, Math.round((total - amountPaid) * 100.0) / 100.0); }
     public InvoiceState getState() { return state; }
     public List<InvoiceItem> getItems() { return new ArrayList<>(items); }
     public List<Payment> getPayments() { return new ArrayList<>(payments); }

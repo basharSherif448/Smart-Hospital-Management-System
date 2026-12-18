@@ -11,7 +11,7 @@ public class ValidationHelper {
     }
 
     public static boolean isValidName(String data) {
-        return isValidString(data) && data.trim().matches("[a-zA-Z ]{3,40}");
+        return isValidString(data) && data.trim().matches("[A-Za-z][A-Za-z .'-]{1,49}");
     }
 
     public static boolean isValidInt(String data) {
@@ -59,14 +59,37 @@ public class ValidationHelper {
     }
 
     public static boolean isValidPassword(String password) {
-        return isValidString(password) && password.length() >= 5 && password.length() <= 64;
+        return isValidString(password) && password.trim().length() >= 4
+                && password.trim().length() <= 64
+                && !password.trim().contains(" ");
     }
 
     public static boolean isValidPhone(String phone) {
         if (!isValidString(phone)) {
             return false;
         }
-        return phone.trim().matches("^\\+?[0-9\\-\\s]{7,15}$");
+        String trimmed = phone.trim();
+        if (!trimmed.matches("^\\+?[0-9\\-\\s]{7,18}$")) {
+            return false;
+        }
+        long digitCount = trimmed.chars().filter(Character::isDigit).count();
+        return digitCount >= 7 && digitCount <= 15;
+    }
+
+    public static boolean isValidBloodPressure(String bp) {
+        if (!isValidString(bp)) {
+            return false;
+        }
+        String trimmed = bp.trim();
+        if (!trimmed.matches("^\\d{2,3}/\\d{2,3}$")) {
+            return false;
+        }
+        String[] parts = trimmed.split("/");
+        int systolic = Integer.parseInt(parts[0]);
+        int diastolic = Integer.parseInt(parts[1]);
+        return systolic >= 50 && systolic <= 260
+                && diastolic >= 30 && diastolic <= 160
+                && systolic > diastolic;
     }
 
     public static boolean isValidEmail(String email) {

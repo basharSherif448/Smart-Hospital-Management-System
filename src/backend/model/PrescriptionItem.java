@@ -23,8 +23,11 @@ public class PrescriptionItem {
         if (!ValidationHelper.isValidString(dosage) || !ValidationHelper.isValidString(frequency)) {
             throw new IllegalArgumentException("Dosage and frequency cannot be empty.");
         }
-        if (durationDays <= 0 || quantityPrescribed <= 0) {
-            throw new IllegalArgumentException("Duration and prescribed quantity must be positive.");
+        if (durationDays <= 0 || durationDays > 365) {
+            throw new IllegalArgumentException("Duration must be between 1 and 365 days.");
+        }
+        if (quantityPrescribed <= 0 || quantityPrescribed > 1000) {
+            throw new IllegalArgumentException("Prescribed quantity must be between 1 and 1000.");
         }
         if (quantityDispensed < 0 || quantityDispensed > quantityPrescribed) {
             throw new IllegalArgumentException("Dispensed quantity must be between 0 and prescribed quantity.");
