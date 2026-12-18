@@ -1,6 +1,6 @@
 package FrontEnd;
 
-import backend.handler.DepartmentManager;
+import backend.managers.DepartmentManager;
 import backend.model.Department;
 import backend.util.ValidationHelper;
 import java.awt.BorderLayout;

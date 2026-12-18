@@ -1,9 +1,9 @@
 package FrontEnd;
 
-import backend.handler.BillingManager;
-import backend.handler.DepartmentManager;
-import backend.handler.DoctorManager;
-import backend.handler.PatientManager;
+import backend.managers.BillingManager;
+import backend.managers.DepartmentManager;
+import backend.managers.DoctorManager;
+import backend.managers.PatientManager;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -32,9 +32,8 @@ public class MainFrame extends JFrame {
     private final JPanel patientPanel;
     private final JPanel billingPanel;
 
-    public MainFrame(DepartmentManager deptMgr, DoctorManager docMgr,
-                     PatientManager patMgr, BillingManager billMgr) {
-        setTitle("+Damanhour - Smart Hospital Management System");
+    public MainFrame() {
+        setTitle("+SoftCare - Smart Hospital Management System");
         setSize(1150, 720);
         setMinimumSize(new Dimension(950, 600));
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -42,7 +41,7 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout());
 
         
-        departmentPanel = new DepartmentPanel(deptMgr);
+        departmentPanel = new DepartmentPanel(DepartmentManager.getInstance());
         doctorPanel = createPlaceholder("Doctors Panel");
         patientPanel = createPlaceholder("Patients Panel");
         billingPanel = createPlaceholder("Billing Panel");
@@ -52,7 +51,7 @@ public class MainFrame extends JFrame {
         sidebar.setBackground(SIDEBAR_BG);
         sidebar.setPreferredSize(new Dimension(210, 0));
 
-        JLabel brandLabel = new JLabel("+Damanhour ", SwingConstants.CENTER);
+        JLabel brandLabel = new JLabel("+SoftCare ", SwingConstants.CENTER);
         brandLabel.setForeground(Color.WHITE);
         brandLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
         brandLabel.setBorder(BorderFactory.createEmptyBorder(22, 10, 22, 10));

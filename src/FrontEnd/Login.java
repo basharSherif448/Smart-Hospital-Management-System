@@ -215,7 +215,6 @@ public class Login {
         // Close login window and launch the main dashboard
         loginFrame.dispose();
         MainFrame mainFrame = new MainFrame();
-        // Once Part 3 updates MainFrame, switch to: new MainFrame(loggedInUser);
-        //mainFrame.setVisible(true);
+        mainFrame.setVisible(true);
     }
 }
