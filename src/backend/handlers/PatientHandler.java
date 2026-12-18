@@ -1,23 +1,30 @@
-package backend.handler;
+package backend.handlers;
 
-import backend.model.Patient;
+import backend.model.People.Patient;
 import backend.repository.FileOperator;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class PatientHandler {
     private final FileOperator<Patient> fileOperator;
+    private static PatientHandler instance;
 
     public PatientHandler(String filePath) {
         if (!ValidationHelper.isValidString(filePath)) {
             throw new IllegalArgumentException("File path cannot be empty.");
         }
         this.fileOperator = new FileOperator<>(filePath.trim());
+    }
+
+    public static PatientHandler getInstance() {
+        if (instance == null) {
+            instance=new PatientHandler("data/patients.csv");
+        }
+        return instance;
     }
 
     public List<Patient> loadPatients() {

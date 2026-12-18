@@ -1,4 +1,4 @@
-package backend.handler;
+package backend.handlers;
 
 import backend.model.Department;
 import backend.repository.FileOperator;
@@ -8,14 +8,21 @@ import java.util.List;
 
 public class DepartmentHandler {
     private final FileOperator<Department> fileOperator;
+    private static DepartmentHandler instance;
 
-    public DepartmentHandler(String filePath) {
+    private DepartmentHandler(String filePath) {
         if (!ValidationHelper.isValidString(filePath)) {
             throw new IllegalArgumentException("File path cannot be empty.");
         }
         this.fileOperator = new FileOperator<>(filePath.trim());
     }
 
+    public static DepartmentHandler getInstance() {
+        if (instance == null) {
+            instance = new DepartmentHandler("data/departments.csv");
+        }
+        return instance;
+    }
     public List<Department> loadDepartments() {
         List<String> lines = fileOperator.load();
         List<Department> departments = new ArrayList<>();

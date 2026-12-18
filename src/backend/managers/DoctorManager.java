@@ -1,7 +1,8 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.DoctorHandler;
 import backend.model.Department;
-import backend.model.Doctor;
+import backend.model.People.Staff.Doctor;
 import backend.util.ValidationHelper;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -13,8 +14,9 @@ public class DoctorManager {
     private final DoctorHandler handler;
     private final DepartmentManager departmentManager;
     private final List<Doctor> doctors;
+    private static DoctorManager instance;
 
-    public DoctorManager(DoctorHandler handler, DepartmentManager departmentManager) {
+    private DoctorManager(DoctorHandler handler, DepartmentManager departmentManager) {
         if (handler == null || departmentManager == null) {
             throw new IllegalArgumentException("DoctorHandler and DepartmentManager cannot be null.");
         }
@@ -23,6 +25,14 @@ public class DoctorManager {
         resetDepartmentCounts();
         this.doctors = handler.loadDoctors();
         recalculateDepartmentDoctorCounts();
+        handler.saveAllDoctors(doctors);
+    }
+
+    public static DoctorManager getInstance() {
+        if (instance == null) {
+            instance=new DoctorManager(DoctorHandler.getInstance(), DepartmentManager.getInstance());
+        }
+        return instance;
     }
 
     public void addDoctor(Doctor doctor) {

@@ -1,8 +1,8 @@
 package backend.patterns;
 
-import backend.model.Invoice;
-import backend.model.InvoiceItem;
-import backend.model.InvoiceState;
+import backend.model.Invoices.Invoice;
+import backend.model.Invoices.InvoiceItem;
+import backend.model.enums.InvoiceState;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;

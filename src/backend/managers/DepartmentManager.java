@@ -1,5 +1,6 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.DepartmentHandler;
 import backend.model.Department;
 import backend.util.ValidationHelper;
 import java.util.ArrayList;
@@ -8,13 +9,19 @@ import java.util.List;
 public class DepartmentManager {
     private final DepartmentHandler handler;
     private final List<Department> departments;
+    private static DepartmentManager instance;
 
-    public DepartmentManager(DepartmentHandler handler) {
-        if (handler == null) {
-            throw new IllegalArgumentException("DepartmentHandler cannot be null.");
-        }
-        this.handler = handler;
+    private DepartmentManager() {
+        this.handler = DepartmentHandler.getInstance();
         this.departments = handler.loadDepartments();
+        handler.saveAllDepartments(departments);
+    }
+
+    public static DepartmentManager getInstance() {
+        if (instance == null) {
+            instance = new DepartmentManager();
+        }
+        return instance;
     }
 
     public void addDepartment(Department department) {

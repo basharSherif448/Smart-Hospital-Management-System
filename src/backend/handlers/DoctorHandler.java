@@ -1,7 +1,8 @@
-package backend.handler;
+package backend.handlers;
 
+import backend.managers.DepartmentManager;
 import backend.model.Department;
-import backend.model.Doctor;
+import backend.model.People.Staff.Doctor;
 import backend.repository.FileOperator;
 import backend.util.ValidationHelper;
 import java.time.DayOfWeek;
@@ -12,8 +13,9 @@ import java.util.List;
 public class DoctorHandler {
     private final FileOperator<Doctor> fileOperator;
     private final DepartmentManager departmentManager;
+    private static DoctorHandler instance;
 
-    public DoctorHandler(String filePath, DepartmentManager departmentManager) {
+    private DoctorHandler(String filePath, DepartmentManager departmentManager) {
         if (!ValidationHelper.isValidString(filePath)) {
             throw new IllegalArgumentException("File path cannot be empty.");
         }
@@ -22,6 +24,12 @@ public class DoctorHandler {
         }
         this.fileOperator = new FileOperator<>(filePath.trim());
         this.departmentManager = departmentManager;
+    }
+    public static DoctorHandler getInstance() {
+        if (instance == null) {
+            instance=new DoctorHandler("data/doctors.csv",DepartmentManager.getInstance());
+        }
+        return instance;
     }
 
     public List<Doctor> loadDoctors() {
@@ -83,7 +91,7 @@ public class DoctorHandler {
                 double consultationFee = Double.parseDouble(parts[15].trim());
 
                 Doctor doctor = new Doctor(
-                        id, name, phone, email, username, password, active,
+                        id, name, phone, email, username, password,
                         department, specialty, workingDays, startTime, endTime,
                         slotDurationMinutes, consultationFee
                 );

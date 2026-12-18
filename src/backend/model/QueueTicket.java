@@ -1,5 +1,7 @@
 package backend.model;
 
+import backend.model.enums.Priority;
+import backend.model.enums.QueueStatus;
 import backend.util.ValidationHelper;
 import java.time.LocalTime;
 

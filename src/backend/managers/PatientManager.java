@@ -1,6 +1,7 @@
-package backend.handler;
+package backend.managers;
 
-import backend.model.Patient;
+import backend.model.People.Patient;
+import backend.handlers.PatientHandler;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -9,13 +10,21 @@ import java.util.List;
 public class PatientManager {
     private final PatientHandler handler;
     private final List<Patient> patients;
+    private static PatientManager instance;
 
-    public PatientManager(PatientHandler handler) {
+    private PatientManager(PatientHandler handler) {
         if (handler == null) {
             throw new IllegalArgumentException("PatientHandler cannot be null.");
         }
         this.handler = handler;
         this.patients = handler.loadPatients();
+        handler.saveAllPatients(patients);
+    }
+    public static PatientManager getInstance() {
+        if (instance == null) {
+            instance=new PatientManager(PatientHandler.getInstance());
+        }
+        return instance;
     }
 
     public void registerPatient(Patient newPatient) {
