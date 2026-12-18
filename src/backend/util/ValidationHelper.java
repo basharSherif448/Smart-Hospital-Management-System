@@ -9,12 +9,15 @@ public class ValidationHelper {
                 && !data.contains("\n")
                 && !data.contains("\r");
     }
+
     public static boolean isValidName(String data) {
-        return isValidString(data)&&data.matches("[a-zA-Z ]{3,40}");
+        return isValidString(data) && data.trim().matches("[a-zA-Z ]{3,40}");
     }
+
     public static boolean isValidInt(String data) {
-        if (!isValidString(data))
+        if (!isValidString(data)) {
             return false;
+        }
         try {
             Integer.parseInt(data.trim());
             return true;
@@ -22,16 +25,19 @@ public class ValidationHelper {
             return false;
         }
     }
-    public static boolean isValidStringPositiveInt(String data) {
-        return isValidInt(data)&& Integer.parseInt(data.trim()) > 0;
-    }
-    public static boolean isValidStringNonNegativeInt(String data) {
-        return isValidInt(data)&& Integer.parseInt(data.trim()) >= 0;
-    }
-    public static boolean isValidDouble(String data) {
-        if (!isValidString(data))
-            return false;
 
+    public static boolean isValidStringPositiveInt(String data) {
+        return isValidInt(data) && Integer.parseInt(data.trim()) > 0;
+    }
+
+    public static boolean isValidStringNonNegativeInt(String data) {
+        return isValidInt(data) && Integer.parseInt(data.trim()) >= 0;
+    }
+
+    public static boolean isValidDouble(String data) {
+        if (!isValidString(data)) {
+            return false;
+        }
         try {
             new BigDecimal(data.trim());
             return true;
@@ -39,26 +45,22 @@ public class ValidationHelper {
             return false;
         }
     }
+
     public static boolean isValidStringPositiveDouble(String data) {
-        return isValidDouble(data)
-                && new BigDecimal(data.trim()).signum() > 0;
+        return isValidDouble(data) && new BigDecimal(data.trim()).signum() > 0;
     }
 
     public static boolean isValidStringNonNegativeDouble(String data) {
-        return isValidDouble(data)
-                && new BigDecimal(data.trim()).signum() >= 0;
+        return isValidDouble(data) && new BigDecimal(data.trim()).signum() >= 0;
     }
+
     public static boolean isValidUsername(String username) {
-        return isValidString(username)&&username.matches("[a-zA-Z0-9_]{3,20}");
-        //3 to 20 characters allowed a to z, A TO Z, 0 to 9 and _ are allowed
+        return isValidString(username) && username.trim().matches("[a-zA-Z0-9_]{3,20}");
     }
+
     public static boolean isValidPassword(String password) {
-        return isValidString(password)&& password.length() >= 5
-                && password.length() <= 64;
+        return isValidString(password) && password.length() >= 5 && password.length() <= 64;
     }
- //   public static boolean isValidString(String value) {
-   //     return value != null && !value.trim().isEmpty();
-    //}
 
     public static boolean isValidPhone(String phone) {
         if (!isValidString(phone)) {
