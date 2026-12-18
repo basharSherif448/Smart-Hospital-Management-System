@@ -86,7 +86,6 @@ public class Medication {
         this.unitPrice = unitPrice;
     }
 
-    /** Derived from stock and reorder level, so it is never stored in the file. */
     public StockStatus getStockStatus() {
         if (stock == 0) {
             return StockStatus.OUT_OF_STOCK;

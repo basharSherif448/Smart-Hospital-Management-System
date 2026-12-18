@@ -52,7 +52,7 @@ public class MedicationHandler {
                 medications.add(medication);
                 seenIds.add(id.toLowerCase());
             } catch (Exception e) {
-                // Skip malformed CSV row without crashing load
+            System.err.println("Skipping bad medication row: " + line + " (" + e.getMessage() + ")");
             }
         }
         return medications;
