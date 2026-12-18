@@ -1,5 +1,6 @@
 package backend.model.People.Staff;
 
+import backend.managers.UserManager;
 import backend.model.enums.Role;
 import backend.managers.DepartmentManager;
 import backend.managers.DoctorManager;
@@ -14,12 +15,14 @@ public class Administrator extends User {
     private DepartmentManager departmentManager;
     private DoctorManager doctorManager;
     private PatientManager patientManager;
+    private UserManager userManager;
     public Administrator(String id, String name, String phone, String email,
                 String username, String password){
         super(id,name,phone,email,username,password, Role.ADMIN);
         departmentManager = DepartmentManager.getInstance();
         doctorManager = DoctorManager.getInstance();
         patientManager = PatientManager.getInstance();
+        userManager = UserManager.getInstance();
     }
     public boolean addDepartment(String id,String name,String description){
         if(departmentManager.findById(id) == null){
