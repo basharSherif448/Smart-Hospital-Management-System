@@ -1,0 +1,27 @@
+package backend.repository;
+
+import java.util.List;
+
+public class FileOperator<T> {
+    private final String filePath;
+
+    public FileOperator(String filePath) {
+        this.filePath = filePath;
+    }
+
+    public static void ensureDirectoryExists(String path) {
+    }
+
+    private void ensureFileExists() {
+    }
+
+    public List<String> load() {
+        return null;
+    }
+
+    public void save(T item) {
+    }
+
+    public void saveAll(List<T> items) {
+    }
+}
