@@ -68,6 +68,11 @@ public class PrescriptionManager {
         saveWithRollback(prescription);
     }
 
+    /** Persist current prescription and item changes after dispensing. */
+    public synchronized void saveChanges() {
+        handler.saveAllPrescriptions(prescriptions);
+    }
+
     public Prescription findById(String id) {
         if (!ValidationHelper.isValidString(id)) return null;
         for (Prescription p : prescriptions) if (p.getId().equalsIgnoreCase(id.trim())) return p;

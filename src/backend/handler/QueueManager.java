@@ -1,4 +1,4 @@
-package backend.manager;
+package backend.handler;
 
 import backend.handler.QueueHandler;
 import backend.model.QueueTicket;

@@ -6,6 +6,10 @@ import backend.util.ValidationHelper;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Pharmacy inventory logic. Dispensing will be added here once Prescription exists.
+ * All methods that change stock are synchronized so two users cannot take the same units.
+ */
 public class PharmacyManager {
     private final MedicationHandler handler;
     private final List<Medication> medications;
@@ -65,6 +69,11 @@ public class PharmacyManager {
             medication.setStock(oldStock);
             throw e;
         }
+    }
+
+    /** Persist the current inventory snapshot (used by dispensing transactions). */
+    public synchronized void saveInventory() {
+        handler.saveAllMedications(medications);
     }
 
     public Medication findById(String id) {
