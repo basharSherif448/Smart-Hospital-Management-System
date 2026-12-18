@@ -19,7 +19,7 @@ public class DepartmentHandler {
 
     public static DepartmentHandler getInstance() {
         if (instance == null) {
-            instance = new DepartmentHandler("data/departments");
+            instance = new DepartmentHandler("data/departments.csv");
         }
         return instance;
     }

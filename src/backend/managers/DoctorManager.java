@@ -25,6 +25,7 @@ public class DoctorManager {
         resetDepartmentCounts();
         this.doctors = handler.loadDoctors();
         recalculateDepartmentDoctorCounts();
+        handler.saveAllDoctors(doctors);
     }
 
     public static DoctorManager getInstance() {

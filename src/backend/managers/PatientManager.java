@@ -18,6 +18,7 @@ public class PatientManager {
         }
         this.handler = handler;
         this.patients = handler.loadPatients();
+        handler.saveAllPatients(patients);
     }
     public static PatientManager getInstance() {
         if (instance == null) {

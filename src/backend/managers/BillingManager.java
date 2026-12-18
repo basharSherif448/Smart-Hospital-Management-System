@@ -25,6 +25,7 @@ public class BillingManager {
         this.handler =BillingHandler.getInstance();
         this.patientManager = patientManager;
         this.invoices = handler.loadInvoices();
+        handler.saveAllBillingData(invoices);
     }
 
     public static BillingManager getInstance() {

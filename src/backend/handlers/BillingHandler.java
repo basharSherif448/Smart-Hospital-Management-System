@@ -29,7 +29,7 @@ public class BillingHandler {
     }
     public static BillingHandler getInstance() {
         if (instance == null) {
-            instance=new BillingHandler("data/invoices.csv","data/invoices_items.csv","data/payments.csv");
+            instance=new BillingHandler("data/invoices.csv","data/invoice_items.csv","data/payments.csv");
         }
         return instance;
     }

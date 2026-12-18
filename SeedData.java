@@ -1,11 +1,11 @@
-import backend.handlers.*;
-import backend.model.*;
+
+import backend.*;
 import java.time.*;
 import java.util.*;
 
 public class SeedData {
     public static void main(String[] args) {
-        DepartmentManager deptMgr = new DepartmentManager(new DepartmentHandler("data/departments.csv"));
+        DepartmentManager deptMgr = DepartmentManager.getInstance();
         if (deptMgr.getAllDepartments().isEmpty()) {
             deptMgr.addDepartment(new Department("DEPT-101", "Cardiology", "Heart and vascular care"));
             deptMgr.addDepartment(new Department("DEPT-102", "Neurology", "Brain and nervous system"));
@@ -13,7 +13,7 @@ public class SeedData {
             deptMgr.addDepartment(new Department("DEPT-104", "Pediatrics", "Infant and child healthcare"));
         }
 
-        DoctorManager docMgr = new DoctorManager(new DoctorHandler("data/doctors.csv", deptMgr), deptMgr);
+        DoctorManager docMgr = DoctorManager.getInstance();
         if (docMgr.getAllDoctors().isEmpty()) {
             docMgr.addDoctor(new Doctor(
                     "DOC-101", "Dr. Khaled Mansour", "01011112222", "khaled@hospital.com",
@@ -31,7 +31,7 @@ public class SeedData {
             ));
         }
 
-        PatientManager patMgr = new PatientManager(new PatientHandler("data/patients.csv"));
+        PatientManager patMgr = PatientManager.getInstance();
         if (patMgr.getAllPatients().isEmpty()) {
             patMgr.registerPatient(new Patient(
                     "P-1001", "Omar Hassan", "01012345678", "omar@example.com",
@@ -47,10 +47,7 @@ public class SeedData {
             ));
         }
 
-        BillingManager billMgr = new BillingManager(
-                new BillingHandler("data/invoices.csv", "data/invoice_items.csv", "data/payments.csv"),
-                patMgr
-        );
+        BillingManager billMgr = BillingManager.getInstance();
         if (billMgr.getAllInvoices().isEmpty()) {
             List<InvoiceItem> items = Arrays.asList(
                     new InvoiceItem("TMP-1", "TMP", "Cardiology Consultation", 1, 450.0),
@@ -62,4 +59,6 @@ public class SeedData {
 
         System.out.println("Production CSV files seeded in data/.");
     }
+    UserManager userMgr = UserManager.getInstance();
+
 }

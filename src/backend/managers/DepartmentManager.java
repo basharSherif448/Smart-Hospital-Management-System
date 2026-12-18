@@ -14,6 +14,7 @@ public class DepartmentManager {
     private DepartmentManager() {
         this.handler = DepartmentHandler.getInstance();
         this.departments = handler.loadDepartments();
+        handler.saveAllDepartments(departments);
     }
 
     public static DepartmentManager getInstance() {
