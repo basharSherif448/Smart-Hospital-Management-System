@@ -1,5 +1,6 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.MedicationHandler;
 import backend.model.Medication;
 import backend.model.StockStatus;
 import backend.util.ValidationHelper;

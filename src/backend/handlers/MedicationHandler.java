@@ -1,4 +1,4 @@
-package backend.handler;
+package backend.handlers;
 
 import backend.model.Medication;
 import backend.repository.FileOperator;

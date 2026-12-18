@@ -1,5 +1,6 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.DispensingHandler;
 import backend.model.DispenseRecord;
 import backend.model.Medication;
 import backend.model.Prescription;

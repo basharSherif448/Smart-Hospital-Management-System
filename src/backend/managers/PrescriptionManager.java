@@ -1,5 +1,6 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.PrescriptionHandler;
 import backend.model.Prescription;
 import backend.model.PrescriptionItem;
 import backend.model.PrescriptionStatus;

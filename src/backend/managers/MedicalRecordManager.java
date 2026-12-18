@@ -1,5 +1,6 @@
-package backend.handler;
+package backend.managers;
 
+import backend.handlers.MedicalRecordHandler;
 import backend.model.MedicalRecord;
 import backend.model.TestRequest;
 import backend.model.TestRequestStatus;

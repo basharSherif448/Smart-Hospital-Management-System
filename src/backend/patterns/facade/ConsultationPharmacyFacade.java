@@ -1,9 +1,9 @@
 package backend.patterns.facade;
 
-import backend.handler.DispensingManager;
-import backend.handler.MedicalRecordManager;
-import backend.handler.PharmacyManager;
-import backend.handler.PrescriptionManager;
+import backend.managers.DispensingManager;
+import backend.managers.MedicalRecordManager;
+import backend.managers.PharmacyManager;
+import backend.managers.PrescriptionManager;
 import backend.model.DispenseRecord;
 import backend.model.MedicalRecord;
 import backend.model.Medication;

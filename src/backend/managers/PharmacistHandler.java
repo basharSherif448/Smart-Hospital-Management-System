@@ -1,4 +1,4 @@
-package backend.handler;
+package backend.managers;
 
 import backend.model.Pharmacist;
 import backend.repository.FileOperator;
