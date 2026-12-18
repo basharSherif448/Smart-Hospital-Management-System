@@ -5,7 +5,7 @@ import backend.model.Invoices.Invoice;
 import backend.model.Invoices.InvoiceItem;
 import backend.model.enums.InvoiceState;
 import backend.model.Payment;
-import backend.patterns.InvoiceBuilder;
+import backend.patterns.builder.InvoiceBuilder;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
