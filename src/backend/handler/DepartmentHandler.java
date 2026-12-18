@@ -7,6 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DepartmentHandler {
+    private static final String DEPT_ID_REGEX = "^DEPT-\\d{3,}$";
+    private static final String DEPT_DESC_REGEX = "^[A-Za-z0-9 .'\\-/()&:]{3,200}$";
+
     private final FileOperator<Department> fileOperator;
 
     public DepartmentHandler(String filePath) {
@@ -34,14 +37,26 @@ public class DepartmentHandler {
             }
 
             try {
-                String id = parts[0].trim();
-                if (containsId(departments, id)) {
+                String id = parts[0].trim().toUpperCase();
+                if (!id.matches(DEPT_ID_REGEX) || containsId(departments, id)) {
                     continue;
                 }
 
                 String name = parts[1].trim();
+                if (!ValidationHelper.isValidName(name) || containsName(departments, name)) {
+                    continue;
+                }
+
                 String description = parts[2].trim();
-                int doctorCount = Integer.parseInt(parts[3].trim());
+                if (!ValidationHelper.isValidString(description) || !description.matches(DEPT_DESC_REGEX)) {
+                    continue;
+                }
+
+                String countText = parts[3].trim();
+                if (!ValidationHelper.isValidStringNonNegativeInt(countText)) {
+                    continue;
+                }
+                int doctorCount = Integer.parseInt(countText);
 
                 Department department = new Department(id, name, description);
                 department.setDoctorCount(doctorCount);
@@ -71,6 +86,15 @@ public class DepartmentHandler {
     private boolean containsId(List<Department> departments, String id) {
         for (Department d : departments) {
             if (d.getId().equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean containsName(List<Department> departments, String name) {
+        for (Department d : departments) {
+            if (d.getName().equalsIgnoreCase(name)) {
                 return true;
             }
         }

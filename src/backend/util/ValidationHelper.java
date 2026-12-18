@@ -8,6 +8,61 @@ public class ValidationHelper {
                 && !data.contains(",")
                 && !data.contains("\n")
                 && !data.contains("\r");
+<<<<<<< HEAD
+=======
+    }
+
+    public static boolean isValidName(String data) {
+        return isValidString(data) && data.trim().matches("[a-zA-Z ]{3,40}");
+    }
+
+    public static boolean isValidInt(String data) {
+        if (!isValidString(data)) {
+            return false;
+        }
+        try {
+            Integer.parseInt(data.trim());
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public static boolean isValidStringPositiveInt(String data) {
+        return isValidInt(data) && Integer.parseInt(data.trim()) > 0;
+    }
+
+    public static boolean isValidStringNonNegativeInt(String data) {
+        return isValidInt(data) && Integer.parseInt(data.trim()) >= 0;
+    }
+
+    public static boolean isValidDouble(String data) {
+        if (!isValidString(data)) {
+            return false;
+        }
+        try {
+            new BigDecimal(data.trim());
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public static boolean isValidStringPositiveDouble(String data) {
+        return isValidDouble(data) && new BigDecimal(data.trim()).signum() > 0;
+    }
+
+    public static boolean isValidStringNonNegativeDouble(String data) {
+        return isValidDouble(data) && new BigDecimal(data.trim()).signum() >= 0;
+    }
+
+    public static boolean isValidUsername(String username) {
+        return isValidString(username) && username.trim().matches("[a-zA-Z0-9_]{3,20}");
+    }
+
+    public static boolean isValidPassword(String password) {
+        return isValidString(password) && password.length() >= 5 && password.length() <= 64;
+>>>>>>> feature/patients-billing
     }
     public static boolean isValidName(String data) {
         return isValidString(data)&&data.matches("[a-zA-Z ]{3,40}");
