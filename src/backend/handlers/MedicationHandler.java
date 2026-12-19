@@ -2,6 +2,7 @@ package backend.handlers;
 
 import backend.model.Medication;
 import backend.repository.FileOperator;
+import backend.util.CsvLoadReporter;
 import backend.util.ValidationHelper;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -19,40 +20,63 @@ public class MedicationHandler {
     }
 
     public List<Medication> loadMedications() {
-        List<String> lines = fileOperator.load();
+        String file = fileOperator.getFileName();
         List<Medication> medications = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
+        Set<String> seenNames = new HashSet<>();
 
+        List<String> lines;
+        try {
+            lines = fileOperator.load();
+        } catch (RuntimeException ex) {
+            CsvLoadReporter.report(file, 0, ex.getMessage());
+            return medications;
+        }
+
+        int lineNo = 0;
         for (String line : lines) {
-            if (line == null || line.trim().isEmpty()) {
-                continue;
-            }
-            if (line.trim().toLowerCase().startsWith("id,")) {
-                continue;
-            }
+            lineNo++;
+            if (line == null || line.trim().isEmpty()) continue;
+            if (line.trim().toLowerCase().startsWith("id,")) continue;
 
             String[] parts = line.split(",", -1);
-            if (parts.length != 6) {
+            if (parts.length != 6 && parts.length != 7) {
+                CsvLoadReporter.report(file, lineNo, "Expected 6 or 7 columns, found " + parts.length + ".", line);
                 continue;
             }
 
             try {
                 String id = parts[0].trim();
+                String name = parts[1].trim();
                 if (seenIds.contains(id.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate medication ID '" + id + "'.", line);
                     continue;
                 }
+                if (seenNames.contains(name.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate medication name '" + name + "'.", line);
+                    continue;
+                }
+                List<String> allergens = new ArrayList<>();
+                if (parts.length == 7) {
+                    String raw = parts[6].trim();
+                    if (!raw.isEmpty() && !raw.equalsIgnoreCase("NONE")) {
+                        for (String tag : raw.split("\\|")) {
+                            if (!tag.trim().isEmpty()) allergens.add(tag.trim());
+                        }
+                    }
+                }
                 Medication medication = new Medication(
-                        id,
-                        parts[1].trim(),
-                        parts[2].trim(),
+                        id, name, parts[2].trim(),
                         Integer.parseInt(parts[3].trim()),
                         Integer.parseInt(parts[4].trim()),
-                        Double.parseDouble(parts[5].trim())
+                        Double.parseDouble(parts[5].trim()),
+                        allergens
                 );
                 medications.add(medication);
                 seenIds.add(id.toLowerCase());
-            } catch (Exception e) {
-            System.err.println("Skipping bad medication row: " + line + " (" + e.getMessage() + ")");
+                seenNames.add(name.toLowerCase());
+            } catch (RuntimeException e) {
+                CsvLoadReporter.report(file, lineNo, e.getMessage(), line);
             }
         }
         return medications;

@@ -3,3 +3,4 @@ DOC-102,Dr. Sara El-Masry,01033334444,sara@careflow.com,selmasry,pass1234,DOCTOR
 DOC-103,Dr. Karim Hassan,01000000005,doctor@careflow.com,doctor,doctor123,DOCTOR,true,DEPT-103,Orthopedics,Sports & Spine Surgery,SUNDAY|MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY,08:00,16:00,30,500.0
 DOC-104,Dr. Nadia Samir,01044445555,nadia@careflow.com,nsamir,pass1234,DOCTOR,true,DEPT-104,Pediatrics,Child Development,SUNDAY|TUESDAY|THURSDAY|FRIDAY,10:00,16:00,20,350.0
 DOC-105,Dr. Tarek Fawzy,01055557777,tarek@careflow.com,tfawzy,pass1234,DOCTOR,true,DEPT-105,Dermatology,Clinical Dermatology,MONDAY|WEDNESDAY|FRIDAY,10:00,15:00,30,380.0
+DOC-106,Dr. Kiro William,01113326674,kiro@gmail.com,kiro,kiro123,DOCTOR,true,DEPT-107,Dentistry,dentistry,MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY,09:00,17:00,30,400.0

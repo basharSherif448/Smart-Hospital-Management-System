@@ -1,0 +1,235 @@
+@startuml CareFlow_Object_Diagram
+title UML Object Diagram — CareFlow Runtime Snapshot (ADMIN Session, Patient P-1001 Visit & Billing)
+skinparam shadowing false
+skinparam objectAttributeIconSize 0
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 10.5
+
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  ArrowColor #0F172A
+}
+
+' === Session, Auth Proxy & Service Proxy ===
+object "login : Login" as login #DBEAFE {
+  username = "admin"
+  selectedRole = Role.ADMIN
+  status = "disposed after login"
+}
+
+object "authProxy : AuthProxy" as authProxy #BBF7D0 {
+  currentUser = adm101
+  managers = "Admin, Doctor, Recep, Pharma, Accountant"
+  role = "Proxy #1 (Login -> MainFrame)"
+}
+
+object "adm101 : Administrator" as adm101 #E2E8F0 {
+  id = "ADM-101"
+  name = "Admin User"
+  username = "admin"
+  email = "admin@careflow.com"
+  active = true
+  title = "Chief System Administrator"
+}
+
+object "mainFrame : MainFrame" as mainFrame #DBEAFE {
+  size = "1280x780"
+  panels = 11
+  activeView = "Overview"
+  service = serviceProxy
+}
+
+object "serviceProxy : HospitalServiceProxy" as serviceProxy #BBF7D0 {
+  currentUser = adm101
+  realService = realService
+  role = "Proxy #2 (RBAC + Ownership + Logging)"
+}
+
+object "realService : HospitalServiceImpl" as realService #FEF08A {
+  managers = 14
+  clinicalFacade = ConsultationPharmacyFacade
+  activityLogSize = "<= 50"
+}
+
+object "qStrat : PriorityFirstStrategy" as qStrat #D1FAE5 {
+  name = "Priority First"
+  order = "URGENT > HIGH > NORMAL"
+}
+
+object "lowStockObs : LowStockObserver" as lowStockObs #D1FAE5 {
+  observing = "DispensingManager"
+  alerts = "List<String>"
+}
+
+object "payReg : PaymentPrototypeRegistry" as payReg #D1FAE5 {
+  prototypes = "Cash, Card, Bank Transfer, Insurance"
+}
+
+' === Core Domain Objects (from data/*.csv) ===
+object "dept101 : Department" as dept101 #E2E8F0 {
+  id = "DEPT-101"
+  name = "Cardiology"
+  description = "Heart and vascular care"
+  doctorCount = 1
+}
+
+object "doc101 : Doctor" as doc101 #E2E8F0 {
+  id = "DOC-101"
+  name = "Dr. Khaled Mansour"
+  department = dept101
+  specialty = "Interventional Cardiology"
+  hours = "09:00 - 17:00"
+  slotDurationMinutes = 30
+  consultationFee = 450.0
+  active = true
+}
+
+object "apt201 : Appointment" as apt201 #DBEAFE {
+  id = "APT-201"
+  patientId = "P-1001"
+  doctorId = "DOC-101"
+  departmentId = "DEPT-101"
+  date = "2026-12-18"
+  time = "09:00 - 09:30"
+  status = COMPLETED
+}
+
+object "pat1001 : Patient" as pat1001 #CCFBF1 {
+  id = "P-1001"
+  name = "Omar Hassan"
+  phone = "01012345678"
+  email = "omar@example.com"
+  dateOfBirth = "1998-05-14"
+  emergency = "Mona Hassan / 01087654321"
+  allergies = ["Penicillin"]
+  active = true
+}
+
+object "tktA001 : QueueTicket" as tktA001 #FEF3C7 {
+  tokenNumber = "A-001"
+  appointmentId = "APT-201"
+  priority = NORMAL
+  checkInTime = "08:50:00"
+  status = DONE
+  noShowAttempts = 0
+}
+
+object "mr1001 : MedicalRecord" as mr1001 #E0F2FE {
+  id = "MR-1001"
+  appointmentId = "APT-201"
+  visitDateTime = "2026-12-18T09:10:00"
+  bloodPressure = "120/80"
+  heartRate = 76
+  temperatureC = 36.7
+  oxygenSaturation = 98
+  diagnosis = "Benign sinus tachycardia"
+}
+
+object "tr1001 : TestRequest" as tr1001 #E0F2FE {
+  id = "TR-1001"
+  medicalRecordId = "MR-1001"
+  testName = "12-Lead ECG"
+  status = COMPLETED
+}
+
+object "rx1001 : Prescription" as rx1001 #EDE9FE {
+  id = "RX-1001"
+  appointmentId = "APT-201"
+  patientId = "P-1001"
+  doctorId = "DOC-101"
+  issueDate = "2026-12-18"
+  state = "PendingState (PENDING)"
+  notes = "Take with meals"
+}
+
+object "rxi1 : PrescriptionItem" as rxi1 #EDE9FE {
+  id = "RX-1001-I1"
+  medicationId = "MED-1001"
+  dosage = "500mg"
+  frequency = "Twice daily"
+  durationDays = 5
+  quantityPrescribed = 10
+  quantityDispensed = 0
+}
+
+object "med1001 : Medication" as med1001 #DCFCE7 {
+  id = "MED-1001"
+  name = "Paracetamol 500mg"
+  category = "Analgesic"
+  stock = 84
+  reorderLevel = 30
+  unitPrice = 8.0
+  allergens = []
+}
+
+object "inv1001 : Invoice" as inv1001 #EDE9FE {
+  id = "INV-1001"
+  patientId = "P-1001"
+  appointmentId = "APT-201"
+  subtotal = 600.0
+  discount = 50.0
+  total = 550.0
+  amountPaid = 250.0
+  state = PARTIALLY_PAID
+}
+
+object "invItem1 : InvoiceItem" as invItem1 #E2E8F0 {
+  id = "INV-1001-ITEM-1"
+  description = "Cardiology Consultation"
+  quantity = 1
+  unitPrice = 450.0
+  lineTotal = 450.0
+}
+
+object "pay5001 : Payment" as pay5001 #DCFCE7 {
+  id = "PAY-5001"
+  invoiceId = "INV-1001"
+  amount = 250.0
+  method = "Cash"
+  timestamp = "2026-12-18T09:35:00"
+}
+
+object "cashClone : CashPaymentPrototype" as cashClone #D1FAE5 {
+  methodName = "Cash"
+  settlementDays = 0
+  referenceDetails = ""
+}
+
+' === Object Links ===
+login -- authProxy : authenticates via
+authProxy -- adm101 : verified
+authProxy -- serviceProxy : creates session
+mainFrame -- serviceProxy : delegates to
+serviceProxy -- adm101 : currentUser
+serviceProxy -- realService : forwards authorized calls
+
+realService -- qStrat : uses
+realService -- lowStockObs : registers
+realService -- payReg : owns
+
+realService -- apt201 : manages
+realService -- inv1001 : manages
+
+doc101 -- dept101 : belongs to
+apt201 -- doc101 : assigned to
+apt201 -- pat1001 : booked for
+tktA001 -- apt201 : tracks
+mr1001 -- apt201 : documents
+tr1001 -- mr1001 : requested in
+rx1001 -- apt201 : issued during
+rx1001 -- pat1001 : prescribed for
+rx1001 -- rxi1 : contains
+rxi1 -- med1001 : references
+
+inv1001 -- pat1001 : billed to
+inv1001 -- invItem1 : contains
+inv1001 -- pay5001 : settled by
+payReg -- cashClone : clones
+pay5001 .. cashClone : created from
+
+note bottom of rx1001
+  Dispensing rxi1 (partial or full) automatically creates
+  a new UNPAID Invoice for quantity x med1001.unitPrice.
+end note
+@enduml

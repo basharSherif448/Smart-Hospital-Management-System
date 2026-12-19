@@ -47,13 +47,21 @@ public class FileOperator<T> {
         }
     }
 
+    public String getFileName() {
+        return new File(filePath).getName();
+    }
+
+    public String getFilePath() {
+        return filePath;
+    }
+
     public List<String> load() {
         ensureFileExists();
         File file = new File(filePath);
         try {
             return new ArrayList<>(Files.readAllLines(file.toPath(), StandardCharsets.UTF_8));
         } catch (IOException e) {
-            throw new RuntimeException("Failed to read storage file: " + filePath, e);
+            throw new RuntimeException("Failed to read storage file '" + file.getName() + "': " + e.getMessage(), e);
         }
     }
 

@@ -144,12 +144,13 @@ public class ReceptionistManager {
     }
 
     private boolean isDuplicate(String username, String phone, String email, String ignoreId) {
+        String normPhone = (phone == null) ? "" : phone.replaceAll("[^0-9]", "");
+        String normEmail = (email == null) ? "" : email.trim().toLowerCase();
         for (Receptionist r : receptionists) {
             if (ignoreId != null && r.getId().equalsIgnoreCase(ignoreId)) continue;
             if (r.getUsername().equalsIgnoreCase(username.trim())) return true;
-            if (r.getPhone().equals(phone.trim())) return true;
-            if (email != null && !email.trim().isEmpty()
-                    && r.getEmail().equalsIgnoreCase(email.trim())) return true;
+            if (!normPhone.isEmpty() && r.getPhone().replaceAll("[^0-9]", "").equals(normPhone)) return true;
+            if (!normEmail.isEmpty() && r.getEmail() != null && r.getEmail().trim().equalsIgnoreCase(normEmail)) return true;
         }
         return false;
     }

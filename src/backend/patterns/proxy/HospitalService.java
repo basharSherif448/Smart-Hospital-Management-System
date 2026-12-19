@@ -38,6 +38,8 @@ public interface HospitalService {
     Role getCurrentRole();
     boolean canAccessModule(String moduleName);
     boolean isUsernameTaken(String username, String ignoreId);
+    boolean isEmailTaken(String email, String ignoreId);
+    boolean isPhoneTaken(String phone, String ignoreId);
 
     // Activity Log
     List<ActivityLogEntry> getRecentActivities();
@@ -139,8 +141,10 @@ public interface HospitalService {
     String generateNextMedicationId();
     void addMedication(Medication medication);
     void updateMedication(String id, String category, int reorderLevel, double unitPrice);
+    void updateMedication(String id, String category, int reorderLevel, double unitPrice, List<String> allergens);
     void addStock(String id, int quantity);
     DispenseRecord dispenseItem(String prescriptionId, String itemId, String pharmacistId, int quantity);
+    Invoice findInvoiceForDispense(String dispenseRecordId);
     List<DispenseRecord> getAllDispenseRecords();
     List<DispenseRecord> getDispenseRecordsForPrescription(String prescriptionId);
     List<String> getLowStockAlerts();
@@ -154,8 +158,10 @@ public interface HospitalService {
     List<Payment> getAllPayments();
     double getTotalCollectedRevenue();
     double getTotalPendingBalance();
+    List<backend.patterns.prototype.PaymentMethodPrototype> getPaymentMethodPrototypes();
     Invoice createInvoice(String patientId, String appointmentId, List<InvoiceItem> items, double discount);
     Payment recordPayment(String invoiceId, double amount, String method);
+    Payment recordPayment(String invoiceId, double amount, String method, String referenceDetails);
     void cancelInvoice(String invoiceId);
 
     // Admin Staff Management (all 5 roles)

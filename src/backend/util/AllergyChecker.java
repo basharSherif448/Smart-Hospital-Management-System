@@ -6,7 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Checks whether a medication may conflict with a patient's recorded allergies. */
+/**
+ * Transparent allergy conflict checker comparing a patient's recorded allergies
+ * against a medication's explicit allergen tags (plus its exact name/category).
+ */
 public final class AllergyChecker {
     private AllergyChecker() { }
 
@@ -17,29 +20,31 @@ public final class AllergyChecker {
         }
         String medName = medication.getName().toLowerCase(Locale.ROOT);
         String medCat = medication.getCategory().toLowerCase(Locale.ROOT);
+        List<String> medAllergens = medication.getAllergens();
 
         for (String rawAllergy : patient.getAllergies()) {
             if (rawAllergy == null || rawAllergy.trim().isEmpty()) continue;
             String allergy = rawAllergy.trim().toLowerCase(Locale.ROOT);
             if (allergy.equals("none")) continue;
 
-            boolean match = medName.contains(allergy) || medCat.contains(allergy);
-            if (!match && allergy.contains("penicillin")
-                    && (medName.contains("amoxicillin") || medName.contains("ampicillin")
-                    || medName.contains("piperacillin") || medName.contains("co-amoxiclav"))) {
-                match = true;
+            // 1. Primary check: explicit allergen/conflict tags set on the medication
+            String matchedReason = null;
+            for (String tag : medAllergens) {
+                String t = tag.trim().toLowerCase(Locale.ROOT);
+                if (t.isEmpty() || t.equals("none")) continue;
+                if (t.equals(allergy) || t.contains(allergy) || allergy.contains(t)) {
+                    matchedReason = rawAllergy.trim() + " (medication allergen tag: " + tag.trim() + ")";
+                    break;
+                }
             }
-            if (!match && (allergy.contains("aspirin") || allergy.contains("nsaid"))
-                    && (medCat.contains("nsaid") || medName.contains("ibuprofen")
-                    || medName.contains("naproxen") || medName.contains("diclofenac"))) {
-                match = true;
+
+            // 2. Fallback check: direct match against medication name or category
+            if (matchedReason == null && (medName.contains(allergy) || medCat.contains(allergy))) {
+                matchedReason = rawAllergy.trim() + " (matches medication name/category)";
             }
-            if (!match && allergy.contains("sulfa")
-                    && (medName.contains("sulfamethoxazole") || medName.contains("sulfasalazine"))) {
-                match = true;
-            }
-            if (match) {
-                conflicts.add(rawAllergy.trim());
+
+            if (matchedReason != null) {
+                conflicts.add(matchedReason);
             }
         }
         return conflicts;

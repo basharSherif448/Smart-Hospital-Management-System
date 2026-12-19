@@ -117,6 +117,16 @@ public class HospitalServiceProxy implements HospitalService {
         return realService.isUsernameTaken(username, ignoreId);
     }
 
+    @Override
+    public boolean isEmailTaken(String email, String ignoreId) {
+        return realService.isEmailTaken(email, ignoreId);
+    }
+
+    @Override
+    public boolean isPhoneTaken(String phone, String ignoreId) {
+        return realService.isPhoneTaken(phone, ignoreId);
+    }
+
     // Activity Log
     @Override public List<ActivityLogEntry> getRecentActivities() { return realService.getRecentActivities(); }
     @Override public void logActivity(String category, String message, String actor) {
@@ -553,6 +563,12 @@ public class HospitalServiceProxy implements HospitalService {
         realService.logActivity("PHARMACY", "Updated medication " + id, currentUser.getName());
     }
     @Override
+    public void updateMedication(String id, String category, int reorderLevel, double unitPrice, List<String> allergens) {
+        requireRoles("update medications", Role.ADMIN, Role.PHARMACIST);
+        realService.updateMedication(id, category, reorderLevel, unitPrice, allergens);
+        realService.logActivity("PHARMACY", "Updated medication " + id + " (incl. allergens)", currentUser.getName());
+    }
+    @Override
     public void addStock(String id, int quantity) {
         requireRoles("restock medications", Role.ADMIN, Role.PHARMACIST);
         realService.addStock(id, quantity);
@@ -569,6 +585,11 @@ public class HospitalServiceProxy implements HospitalService {
         DispenseRecord rec = realService.dispenseItem(rxId, itemId, pharmacistId, qty);
         realService.logActivity("PHARMACY", "Dispensed " + qty + "x of " + rec.getMedicationId() + " (" + rxId + ")", currentUser.getName());
         return rec;
+    }
+    @Override
+    public Invoice findInvoiceForDispense(String dispenseRecordId) {
+        requireRoles("view invoices", Role.ADMIN, Role.PHARMACIST, Role.ACCOUNTANT, Role.RECEPTIONIST);
+        return realService.findInvoiceForDispense(dispenseRecordId);
     }
     @Override
     public List<DispenseRecord> getAllDispenseRecords() {
@@ -629,10 +650,22 @@ public class HospitalServiceProxy implements HospitalService {
         return inv;
     }
     @Override
+    public List<backend.patterns.prototype.PaymentMethodPrototype> getPaymentMethodPrototypes() {
+        requireRoles("view payment methods", Role.ADMIN, Role.ACCOUNTANT, Role.RECEPTIONIST);
+        return realService.getPaymentMethodPrototypes();
+    }
+    @Override
     public Payment recordPayment(String invId, double amount, String method) {
         requireRoles("record payments", Role.ADMIN, Role.ACCOUNTANT);
         Payment pay = realService.recordPayment(invId, amount, method);
-        realService.logActivity("BILLING", "Payment received: EGP " + pay.getAmount() + " on " + invId, currentUser.getName());
+        realService.logActivity("BILLING", "Payment received: EGP " + pay.getAmount() + " (" + pay.getMethod() + ") on " + invId, currentUser.getName());
+        return pay;
+    }
+    @Override
+    public Payment recordPayment(String invId, double amount, String method, String referenceDetails) {
+        requireRoles("record payments", Role.ADMIN, Role.ACCOUNTANT);
+        Payment pay = realService.recordPayment(invId, amount, method, referenceDetails);
+        realService.logActivity("BILLING", "Payment received: EGP " + pay.getAmount() + " (" + pay.getMethod() + ") on " + invId, currentUser.getName());
         return pay;
     }
     @Override

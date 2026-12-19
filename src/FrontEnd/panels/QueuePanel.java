@@ -2,12 +2,9 @@ package FrontEnd.panels;
 
 import FrontEnd.util.ErrorBox;
 import FrontEnd.util.UiTheme;
-import backend.model.Appointment;
 import backend.model.People.Patient;
 import backend.model.People.Staff.Doctor;
 import backend.model.QueueTicket;
-import backend.model.enums.AppointmentStatus;
-import backend.model.enums.Priority;
 import backend.model.enums.QueueStatus;
 import backend.model.enums.Role;
 import backend.patterns.proxy.HospitalService;
@@ -23,7 +20,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
@@ -84,11 +80,6 @@ public class QueuePanel extends JPanel implements RefreshablePanel {
         right.add(refreshBtn);
 
         Role r = service.getCurrentRole();
-        if (r == Role.ADMIN || r == Role.RECEPTIONIST) {
-            JButton addBtn = UiTheme.primaryButton("+ Enqueue");
-            addBtn.addActionListener(e -> enqueueCheckedIn());
-            right.add(addBtn);
-        }
         if (r == Role.ADMIN || r == Role.DOCTOR) {
             JButton callBtn = UiTheme.tealButton("Call Next");
             callBtn.addActionListener(e -> callNext());
@@ -237,34 +228,6 @@ public class QueuePanel extends JPanel implements RefreshablePanel {
             ErrorBox.showSuccess(this, "Now calling: " + next.getTokenNumber()
                     + " — " + (p != null ? p.getName() : next.getPatientId())
                     + " (" + next.getPriority() + ")");
-        } catch (RuntimeException ex) {
-            ErrorBox.showError(this, ex.getMessage());
-        }
-    }
-
-    private void enqueueCheckedIn() {
-        List<Appointment> candidates = service.getAllAppointments().stream()
-                .filter(a -> a.getStatus() == AppointmentStatus.CHECKED_IN
-                        && service.findQueueTicketByAppointment(a.getId()) == null)
-                .toList();
-        if (candidates.isEmpty()) {
-            ErrorBox.showWarning(this, "No Candidates", "No checked-in appointments are awaiting queue tokens.");
-            return;
-        }
-        String[] options = candidates.stream()
-                .map(a -> a.getId() + " — " + a.getPatientId() + " (" + a.getDoctorId() + ")")
-                .toArray(String[]::new);
-        String chosen = (String) JOptionPane.showInputDialog(this, "Select checked-in appointment:",
-                "Add to Queue", JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-        if (chosen == null) return;
-        String apptId = chosen.split(" — ")[0];
-        Priority pri = (Priority) JOptionPane.showInputDialog(this, "Select priority:",
-                "Priority", JOptionPane.QUESTION_MESSAGE, null, Priority.values(), Priority.NORMAL);
-        if (pri == null) return;
-        try {
-            QueueTicket t = service.addToQueue(apptId, pri);
-            refreshData();
-            ErrorBox.showSuccess(this, "Issued queue token: " + t.getTokenNumber());
         } catch (RuntimeException ex) {
             ErrorBox.showError(this, ex.getMessage());
         }

@@ -13,13 +13,7 @@ import backend.model.TestRequest;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Facade for the consultation-to-pharmacy workflow.
- * Provides one simplified entry point and delegates the actual business rules
- * and persistence to the existing managers.
- *
- * Requires the Part 3 pharmacy/dispensing classes as well as Part 4 consultation classes.
- */
+
 public class ConsultationPharmacyFacade {
     private final MedicalRecordManager medicalRecords;
     private final PrescriptionManager prescriptions;

@@ -24,8 +24,7 @@ public class DoctorManager {
         this.departmentManager = departmentManager;
         resetDepartmentCounts();
         this.doctors = handler.loadDoctors();
-        recalculateDepartmentDoctorCounts();
-        handler.saveAllDoctors(doctors);
+        recalculateDepartmentDoctorCounts(false);
     }
 
     public static DoctorManager getInstance() {
@@ -42,8 +41,8 @@ public class DoctorManager {
         if (findById(doctor.getId()) != null) {
             throw new IllegalArgumentException("Doctor ID already exists: " + doctor.getId());
         }
-        if (isDuplicateContactOrUsername(doctor.getUsername(), doctor.getPhone(), null)) {
-            throw new IllegalArgumentException("Doctor username or phone already exists.");
+        if (isDuplicateContactOrUsername(doctor.getUsername(), doctor.getPhone(), doctor.getEmail(), null)) {
+            throw new IllegalArgumentException("Doctor username, phone number, or email already exists.");
         }
         if (departmentManager.findById(doctor.getDepartment().getId()) == null) {
             throw new IllegalArgumentException("Assigned department does not exist: " + doctor.getDepartment().getId());
@@ -62,8 +61,8 @@ public class DoctorManager {
         if (existing == null) {
             throw new IllegalArgumentException("Doctor not found: " + updated.getId());
         }
-        if (isDuplicateContactOrUsername(updated.getUsername(), updated.getPhone(), updated.getId())) {
-            throw new IllegalArgumentException("Another doctor already uses this username or phone.");
+        if (isDuplicateContactOrUsername(updated.getUsername(), updated.getPhone(), updated.getEmail(), updated.getId())) {
+            throw new IllegalArgumentException("Another doctor already uses this username, phone number, or email.");
         }
         Department targetDept = departmentManager.findById(updated.getDepartment().getId());
         if (targetDept == null) {
@@ -242,14 +241,21 @@ public class DoctorManager {
         return "DOC-" + (max + 1);
     }
 
-    private boolean isDuplicateContactOrUsername(String username, String phone, String ignoreId) {
+    private boolean isDuplicateContactOrUsername(String username, String phone, String email, String ignoreId) {
+        String normPhone = (phone == null) ? "" : phone.replaceAll("[^0-9]", "");
+        String normEmail = (email == null) ? "" : email.trim().toLowerCase();
         for (Doctor d : doctors) {
             if (ignoreId != null && d.getId().equalsIgnoreCase(ignoreId)) {
                 continue;
             }
             boolean sameUser = d.getUsername().equalsIgnoreCase(username.trim());
-            boolean samePhone = d.getPhone().equals(phone.trim());
-            if (sameUser || samePhone) {
+            boolean samePhone = !normPhone.isEmpty()
+                    && d.getPhone().replaceAll("[^0-9]", "").equals(normPhone);
+            boolean sameEmail = !normEmail.isEmpty()
+                    && d.getEmail() != null
+                    && !d.getEmail().trim().isEmpty()
+                    && d.getEmail().trim().equalsIgnoreCase(normEmail);
+            if (sameUser || samePhone || sameEmail) {
                 return true;
             }
         }
@@ -263,6 +269,10 @@ public class DoctorManager {
     }
 
     private void recalculateDepartmentDoctorCounts() {
+        recalculateDepartmentDoctorCounts(true);
+    }
+
+    private void recalculateDepartmentDoctorCounts(boolean persist) {
         List<Department> allDepartments = departmentManager.getAllDepartments();
         for (Department dept : allDepartments) {
             int count = 0;
@@ -273,6 +283,8 @@ public class DoctorManager {
             }
             dept.setDoctorCount(count);
         }
-        departmentManager.syncDoctorCounts(allDepartments);
+        if (persist) {
+            departmentManager.syncDoctorCounts(allDepartments);
+        }
     }
 }

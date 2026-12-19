@@ -28,18 +28,32 @@ public class AppointmentRepository implements Repository<Appointment> {
     }
 
     private void loadFromFile() {
+        String file = fileOperator.getFileName();
         appointments.clear();
-        for (String line : fileOperator.load()) {
+        List<String> lines;
+        try {
+            lines = fileOperator.load();
+        } catch (RuntimeException ex) {
+            backend.util.CsvLoadReporter.report(file, 0, ex.getMessage());
+            return;
+        }
+        int lineNo = 0;
+        for (String line : lines) {
+            lineNo++;
             if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) {
                 continue;
             }
             String[] p = line.split(",", -1);
             if (p.length != 9) {
+                backend.util.CsvLoadReporter.report(file, lineNo, "Expected 9 columns, found " + p.length + ".", line);
                 continue;
             }
             try {
                 String id = p[0].trim();
-                if (findById(id).isPresent()) continue;
+                if (findById(id).isPresent()) {
+                    backend.util.CsvLoadReporter.report(file, lineNo, "Duplicate appointment ID '" + id + "'.", line);
+                    continue;
+                }
                 Appointment appointment = new Appointment(
                         id,
                         p[1].trim(),
@@ -52,8 +66,8 @@ public class AppointmentRepository implements Repository<Appointment> {
                         p[8].trim()
                 );
                 appointments.add(appointment);
-            } catch (RuntimeException ignored) {
-                // Skip malformed CSV rows safely
+            } catch (RuntimeException ex) {
+                backend.util.CsvLoadReporter.report(file, lineNo, ex.getMessage(), line);
             }
         }
     }

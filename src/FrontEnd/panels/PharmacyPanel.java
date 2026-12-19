@@ -98,12 +98,12 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         top.add(alertBanner, BorderLayout.SOUTH);
         invCard.add(top, BorderLayout.NORTH);
 
-        invModel = new DefaultTableModel(new String[]{"ID", "Medication", "Category", "Stock", "Reorder Level", "Unit Price (EGP)", "Status"}, 0) {
+        invModel = new DefaultTableModel(new String[]{"ID", "Medication", "Category", "Allergens", "Stock", "Reorder", "Unit Price (EGP)", "Status"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         invTable = new JTable(invModel);
         UiTheme.styleTable(invTable);
-        invTable.getColumnModel().getColumn(6).setCellRenderer(UiTheme.createStatusBadgeRenderer());
+        invTable.getColumnModel().getColumn(7).setCellRenderer(UiTheme.createStatusBadgeRenderer());
         invCard.add(new JScrollPane(invTable), BorderLayout.CENTER);
         tabs.addTab("Inventory & Stock", invCard);
 
@@ -184,8 +184,9 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         List<Medication> meds = service.searchMedications(searchField.getText().trim());
         for (Medication m : meds) {
             invModel.addRow(new Object[]{
-                m.getId(), m.getName(), m.getCategory(), m.getStock(),
-                m.getReorderLevel(), String.format("%.2f", m.getUnitPrice()), m.getStockStatus().name()
+                m.getId(), m.getName(), m.getCategory(), m.getAllergensDisplay(),
+                m.getStock(), m.getReorderLevel(), String.format("%.2f", m.getUnitPrice()),
+                m.getStockStatus().name()
             });
         }
         List<String> alerts = service.getLowStockAlerts();
@@ -273,7 +274,7 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         boolean isEdit = existing != null;
         JDialog dlg = new JDialog(SwingUtilities.getWindowAncestor(this),
                 isEdit ? "Edit Medication" : "Add Medication", JDialog.ModalityType.APPLICATION_MODAL);
-        dlg.setSize(420, 320);
+        dlg.setSize(460, 380);
         dlg.setLocationRelativeTo(this);
         dlg.setLayout(new BorderLayout());
 
@@ -293,9 +294,11 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         stockF.setEditable(!isEdit);
         JTextField reorderF = new JTextField(isEdit ? String.valueOf(existing.getReorderLevel()) : "15");
         JTextField priceF = new JTextField(isEdit ? String.valueOf(existing.getUnitPrice()) : "20.0");
+        JTextField allergensF = new JTextField(isEdit ? String.join("|", existing.getAllergens()) : "");
+        allergensF.setToolTipText("e.g. Penicillin|Beta-lactam (leave blank if none)");
 
-        String[] labels = {"ID:", "Name:", "Category:", "Stock:", "Reorder Level:", "Unit Price (EGP):"};
-        JTextField[] fields = {idF, nameF, catF, stockF, reorderF, priceF};
+        String[] labels = {"ID:", "Name:", "Category:", "Stock:", "Reorder Level:", "Unit Price (EGP):", "Allergen Tags (use |):"};
+        JTextField[] fields = {idF, nameF, catF, stockF, reorderF, priceF, allergensF};
         for (int i = 0; i < labels.length; i++) {
             gbc.gridx = 0; gbc.gridy = i; gbc.weightx = 0; form.add(new JLabel(labels[i]), gbc);
             gbc.gridx = 1; gbc.weightx = 1; form.add(fields[i], gbc);
@@ -305,15 +308,24 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         JButton save = UiTheme.primaryButton(isEdit ? "Save Changes" : "Add Medication");
         save.addActionListener(e -> {
             try {
+                List<String> allergens = new java.util.ArrayList<>();
+                String raw = allergensF.getText().trim();
+                if (!raw.isEmpty() && !raw.equalsIgnoreCase("NONE")) {
+                    for (String tag : raw.split("\\|")) {
+                        if (!tag.trim().isEmpty()) allergens.add(tag.trim());
+                    }
+                }
                 if (isEdit) {
                     service.updateMedication(idF.getText().trim(), catF.getText().trim(),
                             Integer.parseInt(reorderF.getText().trim()),
-                            Double.parseDouble(priceF.getText().trim()));
+                            Double.parseDouble(priceF.getText().trim()),
+                            allergens);
                 } else {
                     service.addMedication(new Medication(idF.getText().trim(), nameF.getText().trim(),
                             catF.getText().trim(), Integer.parseInt(stockF.getText().trim()),
                             Integer.parseInt(reorderF.getText().trim()),
-                            Double.parseDouble(priceF.getText().trim())));
+                            Double.parseDouble(priceF.getText().trim()),
+                            allergens));
                 }
                 refreshData();
                 dlg.dispose();
@@ -339,18 +351,16 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         String medId = rxItemsModel.getValueAt(rxItemsTable.convertRowIndexToModel(iRow), 1).toString();
         String rem = rxItemsModel.getValueAt(rxItemsTable.convertRowIndexToModel(iRow), 7).toString();
 
-        // Allergy safety check before dispensing
+        // Allergy safety check before dispensing (hard block with exact matched reason)
         Prescription rx = service.findPrescriptionById(rxId);
         Medication med = service.findMedicationById(medId);
         if (rx != null && med != null) {
             var patient = service.findPatientById(rx.getPatientId());
             List<String> conflicts = AllergyChecker.findConflicts(patient, med);
             if (!conflicts.isEmpty()) {
-                boolean ok = ErrorBox.confirm(this, "ALLERGY SAFETY WARNING",
-                        "Patient " + patient.getName() + " has a recorded allergy to: "
-                                + String.join(", ", conflicts)
-                                + ".\nDispensing '" + med.getName() + "' may be unsafe!\n\nContinue dispensing?");
-                if (!ok) return;
+                ErrorBox.showError(this, "Cannot dispense '" + med.getName() + "' to " + patient.getName()
+                        + "!\nAllergy conflict detected:\n• " + String.join("\n• ", conflicts));
+                return;
             }
         }
 
@@ -371,8 +381,14 @@ public class PharmacyPanel extends JPanel implements RefreshablePanel {
         if (qtyStr == null) return;
         try {
             DispenseRecord rec = service.dispenseItem(rxId, itemId, pharmacistId, Integer.parseInt(qtyStr.trim()));
+            backend.model.Invoices.Invoice autoInv = service.findInvoiceForDispense(rec.getId());
             refreshData();
-            ErrorBox.showSuccess(this, "Dispensed successfully! Audit record: " + rec.getId());
+            String msg = "Dispensed successfully!\nAudit record: " + rec.getId();
+            if (autoInv != null) {
+                msg += String.format("\nAutomatic Invoice created: %s\nAmount to be paid: EGP %.2f (%s)",
+                        autoInv.getId(), autoInv.getTotal(), autoInv.getState());
+            }
+            ErrorBox.showSuccess(this, msg);
         } catch (RuntimeException ex) {
             ErrorBox.showError(this, ex.getMessage());
         }

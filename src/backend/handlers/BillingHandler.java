@@ -2,14 +2,18 @@ package backend.handlers;
 
 import backend.model.Invoices.Invoice;
 import backend.model.Invoices.InvoiceItem;
-import backend.model.enums.InvoiceState;
 import backend.model.Payment;
+import backend.model.enums.InvoiceState;
+import backend.patterns.prototype.PaymentPrototypeRegistry;
 import backend.repository.FileOperator;
+import backend.util.CsvLoadReporter;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class BillingHandler {
     private final FileOperator<Invoice> invoiceFile;
@@ -27,29 +31,42 @@ public class BillingHandler {
         this.itemFile = new FileOperator<>(itemPath.trim());
         this.paymentFile = new FileOperator<>(paymentPath.trim());
     }
+
     public static BillingHandler getInstance() {
         if (instance == null) {
-            instance=new BillingHandler("data/invoices.csv","data/invoice_items.csv","data/payments.csv");
+            instance = new BillingHandler("data/invoices.csv", "data/invoice_items.csv", "data/payments.csv");
         }
         return instance;
     }
 
     public List<Invoice> loadInvoices() {
+        String file = invoiceFile.getFileName();
         List<InvoiceItem> allItems = loadItems();
         List<Payment> allPayments = loadPayments();
         List<Invoice> invoices = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
 
-        for (String line : invoiceFile.load()) {
-            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) {
-                continue;
-            }
+        List<String> lines;
+        try {
+            lines = invoiceFile.load();
+        } catch (RuntimeException ex) {
+            CsvLoadReporter.report(file, 0, ex.getMessage());
+            return invoices;
+        }
+
+        int lineNo = 0;
+        for (String line : lines) {
+            lineNo++;
+            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) continue;
             String[] parts = line.split(",", -1);
             if (parts.length != 10) {
+                CsvLoadReporter.report(file, lineNo, "Expected 10 columns, found " + parts.length + ".", line);
                 continue;
             }
             try {
                 String id = parts[0].trim();
-                if (containsInvoiceId(invoices, id)) {
+                if (!seenIds.add(id.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate invoice ID '" + id + "'.", line);
                     continue;
                 }
                 String patientId = parts[1].trim();
@@ -64,16 +81,12 @@ public class BillingHandler {
 
                 List<InvoiceItem> matchedItems = new ArrayList<>();
                 for (InvoiceItem item : allItems) {
-                    if (item.getInvoiceId().equalsIgnoreCase(id)) {
-                        matchedItems.add(item);
-                    }
+                    if (item.getInvoiceId().equalsIgnoreCase(id)) matchedItems.add(item);
                 }
 
                 List<Payment> matchedPayments = new ArrayList<>();
                 for (Payment payment : allPayments) {
-                    if (payment.getInvoiceId().equalsIgnoreCase(id)) {
-                        matchedPayments.add(payment);
-                    }
+                    if (payment.getInvoiceId().equalsIgnoreCase(id)) matchedPayments.add(payment);
                 }
 
                 invoices.add(new Invoice(
@@ -81,7 +94,8 @@ public class BillingHandler {
                         strategyName, subtotal, discount, total,
                         amountPaid, state, matchedItems, matchedPayments
                 ));
-            } catch (Exception ignored) {
+            } catch (RuntimeException ex) {
+                CsvLoadReporter.report(file, lineNo, ex.getMessage(), line);
             }
         }
         return invoices;
@@ -103,18 +117,30 @@ public class BillingHandler {
     }
 
     private List<InvoiceItem> loadItems() {
+        String file = itemFile.getFileName();
         List<InvoiceItem> items = new ArrayList<>();
-        for (String line : itemFile.load()) {
-            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) {
-                continue;
-            }
+        Set<String> seenIds = new HashSet<>();
+        List<String> lines;
+        try {
+            lines = itemFile.load();
+        } catch (RuntimeException ex) {
+            CsvLoadReporter.report(file, 0, ex.getMessage());
+            return items;
+        }
+
+        int lineNo = 0;
+        for (String line : lines) {
+            lineNo++;
+            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) continue;
             String[] parts = line.split(",", -1);
             if (parts.length != 5) {
+                CsvLoadReporter.report(file, lineNo, "Expected 5 columns, found " + parts.length + ".", line);
                 continue;
             }
             try {
                 String id = parts[0].trim();
-                if (containsItemId(items, id)) {
+                if (!seenIds.add(id.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate invoice item ID '" + id + "'.", line);
                     continue;
                 }
                 items.add(new InvoiceItem(
@@ -122,57 +148,61 @@ public class BillingHandler {
                         Integer.parseInt(parts[3].trim()),
                         Double.parseDouble(parts[4].trim())
                 ));
-            } catch (Exception ignored) {
+            } catch (RuntimeException ex) {
+                CsvLoadReporter.report(file, lineNo, ex.getMessage(), line);
             }
         }
         return items;
     }
 
     private List<Payment> loadPayments() {
+        String file = paymentFile.getFileName();
         List<Payment> payments = new ArrayList<>();
-        for (String line : paymentFile.load()) {
-            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) {
-                continue;
-            }
+        Set<String> seenIds = new HashSet<>();
+        List<String> lines;
+        try {
+            lines = paymentFile.load();
+        } catch (RuntimeException ex) {
+            CsvLoadReporter.report(file, 0, ex.getMessage());
+            return payments;
+        }
+
+        int lineNo = 0;
+        PaymentPrototypeRegistry registry = new PaymentPrototypeRegistry();
+        for (String line : lines) {
+            lineNo++;
+            if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("id,")) continue;
             String[] parts = line.split(",", -1);
             if (parts.length != 5) {
+                CsvLoadReporter.report(file, lineNo, "Expected 5 columns, found " + parts.length + ".", line);
                 continue;
             }
             try {
                 String id = parts[0].trim();
-                if (containsPaymentId(payments, id)) {
+                if (!seenIds.add(id.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate payment ID '" + id + "'.", line);
+                    continue;
+                }
+                String rawMethod = parts[3].trim();
+                String baseMethod = rawMethod.contains(" [Ref:")
+                        ? rawMethod.substring(0, rawMethod.indexOf(" [Ref:")).trim()
+                        : rawMethod;
+                if (!registry.isSupported(baseMethod)) {
+                    CsvLoadReporter.report(file, lineNo,
+                            "Unsupported payment method '" + baseMethod + "' (expected one of: "
+                                    + String.join(", ", registry.getAvailableMethodNames()) + ").", line);
                     continue;
                 }
                 payments.add(new Payment(
                         id, parts[1].trim(),
                         Double.parseDouble(parts[2].trim()),
-                        parts[3].trim(),
+                        rawMethod,
                         LocalDateTime.parse(parts[4].trim())
                 ));
-            } catch (Exception ignored) {
+            } catch (RuntimeException ex) {
+                CsvLoadReporter.report(file, lineNo, ex.getMessage(), line);
             }
         }
         return payments;
-    }
-
-    private boolean containsInvoiceId(List<Invoice> list, String id) {
-        for (Invoice inv : list) {
-            if (inv.getId().equalsIgnoreCase(id)) return true;
-        }
-        return false;
-    }
-
-    private boolean containsItemId(List<InvoiceItem> list, String id) {
-        for (InvoiceItem item : list) {
-            if (item.getId().equalsIgnoreCase(id)) return true;
-        }
-        return false;
-    }
-
-    private boolean containsPaymentId(List<Payment> list, String id) {
-        for (Payment p : list) {
-            if (p.getId().equalsIgnoreCase(id)) return true;
-        }
-        return false;
     }
 }

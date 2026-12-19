@@ -6,6 +6,8 @@ import backend.model.Invoices.InvoiceItem;
 import backend.model.enums.InvoiceState;
 import backend.model.Payment;
 import backend.patterns.builder.InvoiceBuilder;
+import backend.patterns.prototype.PaymentMethodPrototype;
+import backend.patterns.prototype.PaymentPrototypeRegistry;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,6 +17,7 @@ import java.util.List;
 public class BillingManager {
     private final BillingHandler handler;
     private final PatientManager patientManager;
+    private final PaymentPrototypeRegistry paymentRegistry;
     private final List<Invoice> invoices;
     private static BillingManager instance;
 
@@ -22,10 +25,10 @@ public class BillingManager {
         if (patientManager == null) {
             throw new IllegalArgumentException("BillingHandler and PatientManager cannot be null.");
         }
-        this.handler =BillingHandler.getInstance();
+        this.handler = BillingHandler.getInstance();
         this.patientManager = patientManager;
+        this.paymentRegistry = new PaymentPrototypeRegistry();
         this.invoices = handler.loadInvoices();
-        handler.saveAllBillingData(invoices);
     }
 
     public static BillingManager getInstance() {
@@ -73,17 +76,42 @@ public class BillingManager {
         return invoice;
     }
 
+    public List<String> getAvailablePaymentMethods() {
+        return paymentRegistry.getAvailableMethodNames();
+    }
+
+    public List<PaymentMethodPrototype> getPaymentMethodPrototypes() {
+        return paymentRegistry.getAllPrototypeCopies();
+    }
+
+    public PaymentMethodPrototype clonePaymentMethodPrototype(String methodName) {
+        return paymentRegistry.getPrototype(methodName);
+    }
+
     public Payment recordPayment(String invoiceId, double amount, String method) {
+        return recordPayment(invoiceId, amount, method, "");
+    }
+
+    public Payment recordPayment(String invoiceId, double amount, String method, String referenceDetails) {
+        PaymentMethodPrototype clonedMethod = paymentRegistry.getPrototype(method, referenceDetails);
+        return recordPaymentWithPrototype(invoiceId, amount, clonedMethod);
+    }
+
+    public Payment recordPaymentWithPrototype(String invoiceId, double amount, PaymentMethodPrototype paymentPrototype) {
+        if (paymentPrototype == null) {
+            throw new IllegalArgumentException("Payment method prototype cannot be null.");
+        }
         Invoice invoice = findById(invoiceId);
         if (invoice == null) {
             throw new IllegalArgumentException("Invoice not found: " + invoiceId);
         }
 
-        Payment payment = new Payment(
+        // Always clone again so callers cannot mutate the stored payment method state retroactively
+        PaymentMethodPrototype instanceCopy = paymentPrototype.clonePrototype();
+        Payment payment = instanceCopy.createPayment(
                 generateNextPaymentId(),
                 invoice.getId(),
                 amount,
-                method,
                 LocalDateTime.now()
         );
 

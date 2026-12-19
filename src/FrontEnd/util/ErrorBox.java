@@ -77,6 +77,33 @@ public class ErrorBox extends JDialog {
         return res == JOptionPane.YES_OPTION;
     }
 
+    public static void showCsvErrors(Component parent, int count, String formattedReport) {
+        javax.swing.JTextArea area = new javax.swing.JTextArea(formattedReport);
+        area.setEditable(false);
+        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        area.setForeground(new Color(127, 29, 29));
+        area.setBackground(new Color(254, 242, 242));
+        area.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(area);
+        scroll.setPreferredSize(new Dimension(680, Math.min(360, Math.max(140, count * 28 + 40))));
+
+        JPanel panel = new JPanel(new BorderLayout(0, 8));
+        panel.setBackground(Color.WHITE);
+        JLabel header = new JLabel(
+                "<html><b>" + count + " error(s) occurred while reading CSV data files.</b><br/>"
+                        + "Invalid rows were skipped (valid records were still loaded):</html>"
+        );
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+
+        JOptionPane.showMessageDialog(parent, panel,
+                "CSV File Reading Errors (" + count + ")",
+                JOptionPane.WARNING_MESSAGE);
+    }
+
     private static String escapeHtml(String s) {
         if (s == null) return "An unexpected error occurred.";
         return s.replace("&", "&amp;")

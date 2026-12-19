@@ -1,0 +1,234 @@
+@startuml CareFlow_Package_Diagram
+title UML Package Diagram — CareFlow Smart Hospital Management System (107 Java Files)
+skinparam packageStyle folder
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+}
+
+package "Presentation Layer (Java Swing GUI)" #EFF6FF {
+  package "(default)" as pkg_default #DBEAFE {
+    class main
+  }
+  package "FrontEnd" as pkg_fe #DBEAFE {
+    class Login
+    class MainFrame
+  }
+  package "FrontEnd.panels" as pkg_panels #DBEAFE {
+    interface RefreshablePanel
+    class DashboardPanel
+    class PatientsPanel
+    class DepartmentPanel
+    class DoctorsPanel
+    class AppointmentsPanel
+    class QueuePanel
+    class ConsultationsPanel
+    class PharmacyPanel
+    class BillingPanel
+    class ReportsPanel
+    class AdminStaffPanel
+  }
+  package "FrontEnd.util" as pkg_fe_util #DBEAFE {
+    class UiTheme
+    class ErrorBox
+  }
+}
+
+package "Design Patterns & Proxy Layer" #ECFDF5 {
+  package "backend.patterns.proxy" as pkg_proxy #BBF7D0 {
+    interface AuthService
+    class AuthProxy
+    interface HospitalService
+    class HospitalServiceProxy
+    class HospitalServiceImpl
+  }
+  package "backend.patterns.facade" as pkg_facade #BBF7D0 {
+    class ConsultationPharmacyFacade
+  }
+  package "backend.patterns.builder" as pkg_builder #BBF7D0 {
+    class InvoiceBuilder
+    class PrescriptionBuilder
+  }
+  package "backend.patterns.prototype" as pkg_proto #BBF7D0 {
+    abstract class PaymentMethodPrototype
+    class CashPaymentPrototype
+    class CardPaymentPrototype
+    class BankTransferPaymentPrototype
+    class InsurancePaymentPrototype
+    class PaymentPrototypeRegistry
+  }
+  package "backend.patterns.observer" as pkg_obs #BBF7D0 {
+    interface DispensingObserver
+    class LowStockObserver
+  }
+  package "backend.patterns.strategy" as pkg_strat #BBF7D0 {
+    interface QueueStrategy
+    class PriorityFirstStrategy
+    class FifoStrategy
+  }
+  package "backend.patterns.state.prescription" as pkg_state #BBF7D0 {
+    interface PrescriptionState
+    class PrescriptionStateFactory
+    class PendingState
+    class PartiallyDispensedState
+    class DispensedState
+    class CancelledState
+    class RejectedState
+  }
+}
+
+package "Business Logic & Persistence Layer" #FFFBEB {
+  package "backend.managers" as pkg_mgr #FEF08A {
+    class AdministratorManager
+    class DoctorManager
+    class ReceptionistManager
+    class PharmacistManager
+    class AccountantManager
+    class PatientManager
+    class DepartmentManager
+    class AppointmentManager
+    class QueueManager
+    class MedicalRecordManager
+    class PrescriptionManager
+    class PharmacyManager
+    class DispensingManager
+    class BillingManager
+  }
+  package "backend.handlers" as pkg_hdl #FEF08A {
+    class AdministratorHandler
+    class DoctorHandler
+    class ReceptionistHandler
+    class PharmacistHandler
+    class AccountantHandler
+    class PatientHandler
+    class DepartmentHandler
+    class AppointmentHandler
+    class QueueHandler
+    class MedicalRecordHandler
+    class PrescriptionHandler
+    class MedicationHandler
+    class DispensingHandler
+    class BillingHandler
+  }
+  package "backend.repository" as pkg_repo #FEF08A {
+    interface "Repository<T>" as Repository
+    class "FileOperator<T>" as FileOperator
+    class AppointmentRepository
+    class QueueRepository
+  }
+}
+
+package "Domain Model & Utility Layer" #F8FAFC {
+  package "backend.model" as pkg_model #E2E8F0 {
+    class ActivityLogEntry
+    class Appointment
+    class Department
+    class DispenseRecord
+    class MedicalRecord
+    class Medication
+    class Payment
+    class Prescription
+    class PrescriptionItem
+    class QueueTicket
+    class TestRequest
+  }
+  package "backend.model.People" as pkg_people #E2E8F0 {
+    abstract class Person
+    class Patient
+  }
+  package "backend.model.People.Staff" as pkg_staff #E2E8F0 {
+    class User
+    class Administrator
+    class Doctor
+    class Receptionist
+    class Pharmacist
+    class Accountant
+  }
+  package "backend.model.Invoices" as pkg_inv #E2E8F0 {
+    class Invoice
+    class InvoiceItem
+  }
+  package "backend.model.enums" as pkg_enums #E2E8F0 {
+    enum AppointmentStatus
+    enum InvoiceState
+    enum PrescriptionStatus
+    enum Priority
+    enum QueueStatus
+    enum Role
+    enum StockStatus
+    enum TestRequestStatus
+  }
+  package "backend.util" as pkg_util #E2E8F0 {
+    class ValidationHelper
+    class AllergyChecker
+    class CsvLoadReporter
+  }
+}
+
+' Package Dependencies
+pkg_default ..> pkg_fe
+pkg_default ..> pkg_proxy
+pkg_default ..> pkg_fe_util
+pkg_default ..> pkg_util : <<use>> CsvLoadReporter
+
+pkg_fe ..> pkg_panels
+pkg_fe ..> pkg_fe_util
+pkg_fe ..> pkg_proxy : <<use>> AuthProxy / HospitalService
+
+pkg_panels ..> pkg_fe_util
+pkg_panels ..> pkg_proxy : <<use>> HospitalService
+pkg_panels ..> pkg_proto
+pkg_panels ..> pkg_builder
+pkg_panels ..> pkg_strat
+pkg_panels ..> pkg_util : <<use>> AllergyChecker
+
+pkg_proxy ..> pkg_facade
+pkg_proxy ..> pkg_mgr
+pkg_proxy ..> pkg_repo
+pkg_proxy ..> pkg_obs
+pkg_proxy ..> pkg_strat
+pkg_proxy ..> pkg_builder
+pkg_proxy ..> pkg_proto
+pkg_proxy ..> pkg_util
+
+pkg_facade ..> pkg_mgr
+pkg_builder ..> pkg_inv
+pkg_builder ..> pkg_model
+pkg_proto ..> pkg_model
+pkg_obs ..> pkg_model
+pkg_strat ..> pkg_model
+pkg_state ..> pkg_enums
+
+pkg_mgr ..> pkg_hdl
+pkg_mgr ..> pkg_builder
+pkg_mgr ..> pkg_proto
+pkg_mgr ..> pkg_strat
+pkg_mgr ..> pkg_obs
+pkg_mgr ..> pkg_model
+
+pkg_hdl ..> pkg_repo
+pkg_hdl ..> pkg_model
+pkg_hdl ..> pkg_proto
+pkg_hdl ..> pkg_util : <<use>> CsvLoadReporter
+
+pkg_repo ..> pkg_model
+pkg_repo ..> pkg_util : <<use>> CsvLoadReporter
+
+pkg_staff ..> pkg_people : extends Person
+pkg_people ..> pkg_enums
+pkg_inv ..> pkg_model
+pkg_inv ..> pkg_enums
+pkg_model ..> pkg_enums
+pkg_model ..> pkg_state
+pkg_model ..> pkg_util
+
+note bottom of pkg_model
+  No reverse dependencies:
+  backend.model never imports FrontEnd or backend.managers.
+end note
+@enduml

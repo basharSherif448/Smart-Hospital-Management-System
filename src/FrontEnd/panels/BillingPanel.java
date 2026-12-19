@@ -244,20 +244,55 @@ public class BillingPanel extends JPanel implements RefreshablePanel {
         Invoice inv = service.findInvoiceById(id);
         if (inv == null) return;
 
+        List<backend.patterns.prototype.PaymentMethodPrototype> prototypes = service.getPaymentMethodPrototypes();
         JTextField amtF = new JTextField(String.format("%.2f", inv.getBalanceDue()));
-        JComboBox<String> methodBox = new JComboBox<>(new String[]{"Cash", "Card", "Insurance", "Bank Transfer"});
-        JPanel p = new JPanel(new GridLayout(2, 2, 6, 8));
-        p.add(new JLabel("Amount (max " + String.format("%.2f", inv.getBalanceDue()) + "):")); p.add(amtF);
-        p.add(new JLabel("Payment Method:")); p.add(methodBox);
+        JComboBox<backend.patterns.prototype.PaymentMethodPrototype> methodBox = new JComboBox<>(
+                prototypes.toArray(new backend.patterns.prototype.PaymentMethodPrototype[0]));
+        JTextField refF = new JTextField(20);
+        JLabel noteLbl = UiTheme.mutedLabel("");
+        JLabel refLbl = new JLabel("Reference:");
+
+        Runnable updateHint = () -> {
+            backend.patterns.prototype.PaymentMethodPrototype sel =
+                    (backend.patterns.prototype.PaymentMethodPrototype) methodBox.getSelectedItem();
+            if (sel != null) {
+                refF.setToolTipText(sel.getReferenceHint());
+                refLbl.setText(sel.getMethodName() + " Ref:");
+                noteLbl.setText("<html><body style='width:260px'>"
+                        + sel.getProcessingNote()
+                        + " (Settlement: " + (sel.getSettlementDays() == 0 ? "Instant" : sel.getSettlementDays() + " day(s)")
+                        + ")<br/><i>Hint: " + sel.getReferenceHint() + "</i></body></html>");
+            }
+        };
+        methodBox.addActionListener(e -> updateHint.run());
+        updateHint.run();
+
+        JPanel p = new JPanel(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(5, 5, 5, 5);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.gridx = 0; gbc.gridy = 0; gbc.weightx = 0;
+        p.add(new JLabel("Amount (max " + String.format("%.2f", inv.getBalanceDue()) + "):"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1; p.add(amtF, gbc);
+        gbc.gridx = 0; gbc.gridy = 1; gbc.weightx = 0; p.add(new JLabel("Payment Method:"), gbc);
+        gbc.gridx = 1; gbc.weightx = 1; p.add(methodBox, gbc);
+        gbc.gridx = 0; gbc.gridy = 2; gbc.weightx = 0; p.add(refLbl, gbc);
+        gbc.gridx = 1; gbc.weightx = 1; p.add(refF, gbc);
+        gbc.gridx = 0; gbc.gridy = 3; gbc.gridwidth = 2; p.add(noteLbl, gbc);
 
         int res = JOptionPane.showConfirmDialog(this, p, "Process Payment — " + id,
                 JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
         if (res != JOptionPane.OK_OPTION) return;
         try {
             double amt = Double.parseDouble(amtF.getText().trim());
-            Payment pay = service.recordPayment(id, amt, (String) methodBox.getSelectedItem());
+            backend.patterns.prototype.PaymentMethodPrototype sel =
+                    (backend.patterns.prototype.PaymentMethodPrototype) methodBox.getSelectedItem();
+            if (sel == null) throw new IllegalArgumentException("Select a payment method.");
+            Payment pay = service.recordPayment(id, amt, sel.getMethodName(), refF.getText().trim());
             refreshData();
-            ErrorBox.showSuccess(this, "Payment recorded: " + pay.getId() + " (EGP " + pay.getAmount() + ")");
+            ErrorBox.showSuccess(this, "Payment recorded: " + pay.getId()
+                    + "\nMethod: " + pay.getMethod()
+                    + String.format("\nAmount: EGP %.2f", pay.getAmount()));
         } catch (RuntimeException ex) {
             ErrorBox.showError(this, ex.getMessage());
         }

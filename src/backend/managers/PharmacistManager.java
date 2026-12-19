@@ -159,12 +159,13 @@ public class PharmacistManager {
     }
 
     private boolean isDuplicate(String username, String phone, String email, String ignoreId) {
+        String normPhone = (phone == null) ? "" : phone.replaceAll("[^0-9]", "");
+        String normEmail = (email == null) ? "" : email.trim().toLowerCase();
         for (Pharmacist p : pharmacists) {
             if (ignoreId != null && p.getId().equalsIgnoreCase(ignoreId)) continue;
             if (p.getUsername().equalsIgnoreCase(username.trim())) return true;
-            if (p.getPhone().equals(phone.trim())) return true;
-            if (email != null && !email.trim().isEmpty()
-                    && p.getEmail().equalsIgnoreCase(email.trim())) return true;
+            if (!normPhone.isEmpty() && p.getPhone().replaceAll("[^0-9]", "").equals(normPhone)) return true;
+            if (!normEmail.isEmpty() && p.getEmail() != null && p.getEmail().trim().equalsIgnoreCase(normEmail)) return true;
         }
         return false;
     }

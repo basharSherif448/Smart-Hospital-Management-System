@@ -18,7 +18,6 @@ public class PatientManager {
         }
         this.handler = handler;
         this.patients = handler.loadPatients();
-        handler.saveAllPatients(patients);
     }
     public static PatientManager getInstance() {
         if (instance == null) {
@@ -34,8 +33,8 @@ public class PatientManager {
         if (findById(newPatient.getId()) != null) {
             throw new IllegalArgumentException("Patient ID already exists: " + newPatient.getId());
         }
-        if (isDuplicate(newPatient.getName(), newPatient.getDateOfBirth(), newPatient.getPhone(), null)) {
-            throw new IllegalArgumentException("Duplicate patient detected (same phone or same name and date of birth).");
+        if (isDuplicate(newPatient.getPhone(), newPatient.getEmail(), null)) {
+            throw new IllegalArgumentException("Duplicate patient contact detected (phone number or email already exists).");
         }
         handler.savePatient(newPatient);
         patients.add(newPatient);
@@ -49,8 +48,8 @@ public class PatientManager {
         if (existing == null) {
             throw new IllegalArgumentException("Patient not found: " + updated.getId());
         }
-        if (isDuplicate(updated.getName(), updated.getDateOfBirth(), updated.getPhone(), updated.getId())) {
-            throw new IllegalArgumentException("Another patient already uses this phone or name and date of birth.");
+        if (isDuplicate(updated.getPhone(), updated.getEmail(), updated.getId())) {
+            throw new IllegalArgumentException("Another patient already uses this phone number or email address.");
         }
 
         String oldName = existing.getName();
@@ -176,14 +175,20 @@ public class PatientManager {
         return "P-" + (max + 1);
     }
 
-    private boolean isDuplicate(String name, LocalDate dob, String phone, String ignoreId) {
+    private boolean isDuplicate(String phone, String email, String ignoreId) {
+        String normPhone = (phone == null) ? "" : phone.replaceAll("[^0-9]", "");
+        String normEmail = (email == null) ? "" : email.trim().toLowerCase();
         for (Patient p : patients) {
             if (ignoreId != null && p.getId().equalsIgnoreCase(ignoreId)) {
                 continue;
             }
-            boolean samePhone = p.getPhone().equals(phone.trim());
-            boolean sameIdentity = p.getName().equalsIgnoreCase(name.trim()) && p.getDateOfBirth().equals(dob);
-            if (samePhone || sameIdentity) {
+            boolean samePhone = !normPhone.isEmpty()
+                    && p.getPhone().replaceAll("[^0-9]", "").equals(normPhone);
+            boolean sameEmail = !normEmail.isEmpty()
+                    && p.getEmail() != null
+                    && !p.getEmail().trim().isEmpty()
+                    && p.getEmail().trim().equalsIgnoreCase(normEmail);
+            if (samePhone || sameEmail) {
                 return true;
             }
         }

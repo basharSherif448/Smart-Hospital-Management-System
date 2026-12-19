@@ -182,6 +182,55 @@ public class HospitalServiceImpl implements HospitalService {
         return false;
     }
 
+    private String normalizePhone(String phone) {
+        return phone == null ? "" : phone.replaceAll("[^0-9]", "");
+    }
+
+    private boolean matchesContact(backend.model.People.Person person, String normPhone, String normEmail, String ignoreId) {
+        if (person == null) return false;
+        if (ignoreId != null && person.getId().equalsIgnoreCase(ignoreId)) return false;
+        if (!normPhone.isEmpty() && normalizePhone(person.getPhone()).equals(normPhone)) return true;
+        if (!normEmail.isEmpty() && person.getEmail() != null && person.getEmail().trim().equalsIgnoreCase(normEmail)) return true;
+        return false;
+    }
+
+    @Override
+    public boolean isEmailTaken(String email, String ignoreId) {
+        if (email == null || email.trim().isEmpty()) return false;
+        String normEmail = email.trim().toLowerCase();
+        for (Patient p : patientManager.getAllPatients()) if (matchesContact(p, "", normEmail, ignoreId)) return true;
+        for (Administrator a : administratorManager.getAllAdministrators()) if (matchesContact(a, "", normEmail, ignoreId)) return true;
+        for (Doctor d : doctorManager.getAllDoctors()) if (matchesContact(d, "", normEmail, ignoreId)) return true;
+        for (Receptionist r : receptionistManager.getAllReceptionists()) if (matchesContact(r, "", normEmail, ignoreId)) return true;
+        for (Pharmacist ph : pharmacistManager.getAllPharmacists()) if (matchesContact(ph, "", normEmail, ignoreId)) return true;
+        for (Accountant ac : accountantManager.getAllAccountants()) if (matchesContact(ac, "", normEmail, ignoreId)) return true;
+        return false;
+    }
+
+    @Override
+    public boolean isPhoneTaken(String phone, String ignoreId) {
+        String normPhone = normalizePhone(phone);
+        if (normPhone.isEmpty()) return false;
+        for (Patient p : patientManager.getAllPatients()) if (matchesContact(p, normPhone, "", ignoreId)) return true;
+        for (Administrator a : administratorManager.getAllAdministrators()) if (matchesContact(a, normPhone, "", ignoreId)) return true;
+        for (Doctor d : doctorManager.getAllDoctors()) if (matchesContact(d, normPhone, "", ignoreId)) return true;
+        for (Receptionist r : receptionistManager.getAllReceptionists()) if (matchesContact(r, normPhone, "", ignoreId)) return true;
+        for (Pharmacist ph : pharmacistManager.getAllPharmacists()) if (matchesContact(ph, normPhone, "", ignoreId)) return true;
+        for (Accountant ac : accountantManager.getAllAccountants()) if (matchesContact(ac, normPhone, "", ignoreId)) return true;
+        return false;
+    }
+
+    private void validateGlobalContactUniqueness(String phone, String email, String ignoreId) {
+        if (isPhoneTaken(phone, ignoreId)) {
+            throw new IllegalArgumentException("Phone number '" + phone
+                    + "' is already registered to another patient or staff account.");
+        }
+        if (email != null && !email.trim().isEmpty() && isEmailTaken(email, ignoreId)) {
+            throw new IllegalArgumentException("Email address '" + email.trim()
+                    + "' is already registered to another patient or staff account.");
+        }
+    }
+
     @Override
     public List<ActivityLogEntry> getRecentActivities() {
         return Collections.unmodifiableList(new ArrayList<>(activityLog));
@@ -229,8 +278,16 @@ public class HospitalServiceImpl implements HospitalService {
     @Override public List<Doctor> getDoctorsByDepartment(String deptId) { return doctorManager.getDoctorsByDepartment(deptId); }
     @Override public Doctor findDoctorById(String id) { return doctorManager.findById(id); }
     @Override public String generateNextDoctorId() { return doctorManager.generateNextId(); }
-    @Override public void addDoctor(Doctor doctor) { doctorManager.addDoctor(doctor); }
-    @Override public void updateDoctor(Doctor doctor) { doctorManager.updateDoctor(doctor); }
+    @Override
+    public void addDoctor(Doctor doctor) {
+        if (doctor != null) validateGlobalContactUniqueness(doctor.getPhone(), doctor.getEmail(), null);
+        doctorManager.addDoctor(doctor);
+    }
+    @Override
+    public void updateDoctor(Doctor doctor) {
+        if (doctor != null) validateGlobalContactUniqueness(doctor.getPhone(), doctor.getEmail(), doctor.getId());
+        doctorManager.updateDoctor(doctor);
+    }
     @Override
     public void setDoctorActive(String id, boolean active) {
         if (active) doctorManager.reactivateDoctor(id);
@@ -243,8 +300,16 @@ public class HospitalServiceImpl implements HospitalService {
     @Override public List<Patient> searchPatients(String query) { return patientManager.searchPatients(query); }
     @Override public Patient findPatientById(String id) { return patientManager.findById(id); }
     @Override public String generateNextPatientId() { return patientManager.generateNextId(); }
-    @Override public void registerPatient(Patient patient) { patientManager.registerPatient(patient); }
-    @Override public void updatePatient(Patient patient) { patientManager.updatePatient(patient); }
+    @Override
+    public void registerPatient(Patient patient) {
+        if (patient != null) validateGlobalContactUniqueness(patient.getPhone(), patient.getEmail(), null);
+        patientManager.registerPatient(patient);
+    }
+    @Override
+    public void updatePatient(Patient patient) {
+        if (patient != null) validateGlobalContactUniqueness(patient.getPhone(), patient.getEmail(), patient.getId());
+        patientManager.updatePatient(patient);
+    }
     @Override
     public void setPatientActive(String id, boolean active) {
         if (active) patientManager.reactivatePatient(id);
@@ -456,6 +521,15 @@ public class HospitalServiceImpl implements HospitalService {
     @Override public List<Prescription> getPrescriptionsByPatient(String patientId) { return prescriptionManager.getPrescriptionsByPatient(patientId); }
     @Override public Prescription findPrescriptionById(String id) { return prescriptionManager.findById(id); }
     @Override public String generateNextPrescriptionId() { return prescriptionManager.generateNextPrescriptionId(); }
+    private void checkAllergySafety(Patient patient, Medication medication) {
+        List<String> conflicts = backend.util.AllergyChecker.findConflicts(patient, medication);
+        if (!conflicts.isEmpty()) {
+            throw new IllegalStateException("Allergy conflict! Patient " + patient.getName()
+                    + " cannot receive '" + medication.getName() + "' — matched: "
+                    + String.join("; ", conflicts) + ".");
+        }
+    }
+
     @Override
     public Prescription createPrescription(PrescriptionBuilder builder) {
         if (builder == null) {
@@ -463,10 +537,13 @@ public class HospitalServiceImpl implements HospitalService {
         }
         Prescription built = builder.build();
         validateClinicalLink(built.getPatientId(), built.getDoctorId(), built.getAppointmentId(), true);
+        Patient patient = patientManager.findById(built.getPatientId());
         for (PrescriptionItem item : built.getItems()) {
-            if (pharmacyManager.findById(item.getMedicationId()) == null) {
+            Medication med = pharmacyManager.findById(item.getMedicationId());
+            if (med == null) {
                 throw new IllegalArgumentException("Unknown medication ID: " + item.getMedicationId());
             }
+            checkAllergySafety(patient, med);
         }
         return prescriptionManager.createPrescription(builder);
     }
@@ -480,8 +557,14 @@ public class HospitalServiceImpl implements HospitalService {
         if (item == null) {
             throw new IllegalArgumentException("Prescription item cannot be null.");
         }
-        if (pharmacyManager.findById(item.getMedicationId()) == null) {
+        Medication med = pharmacyManager.findById(item.getMedicationId());
+        if (med == null) {
             throw new IllegalArgumentException("Unknown medication ID: " + item.getMedicationId());
+        }
+        Prescription rx = prescriptionManager.findById(rxId);
+        if (rx != null) {
+            Patient patient = patientManager.findById(rx.getPatientId());
+            checkAllergySafety(patient, med);
         }
         clinicalFacade.addPrescriptionItem(rxId, item);
     }
@@ -496,10 +579,60 @@ public class HospitalServiceImpl implements HospitalService {
     @Override public String generateNextMedicationId() { return pharmacyManager.generateNextId(); }
     @Override public void addMedication(Medication med) { pharmacyManager.addMedication(med); }
     @Override public void updateMedication(String id, String cat, int reorder, double price) { pharmacyManager.updateMedication(id, cat, reorder, price); }
+    @Override public void updateMedication(String id, String cat, int reorder, double price, List<String> allergens) { pharmacyManager.updateMedication(id, cat, reorder, price, allergens); }
     @Override public void addStock(String id, int qty) { clinicalFacade.addMedicationStock(id, qty); }
     @Override
     public DispenseRecord dispenseItem(String rxId, String itemId, String pharmacistId, int qty) {
-        return clinicalFacade.dispensePrescriptionItem(rxId, itemId, pharmacistId, qty);
+        // Validate allergy safety before dispensing as a second safety barrier
+        Prescription rx = prescriptionManager.findById(rxId);
+        if (rx != null) {
+            Patient patient = patientManager.findById(rx.getPatientId());
+            for (PrescriptionItem pi : rx.getItems()) {
+                if (pi.getId().equalsIgnoreCase(itemId)) {
+                    Medication med = pharmacyManager.findById(pi.getMedicationId());
+                    if (med != null) {
+                        checkAllergySafety(patient, med);
+                    }
+                    break;
+                }
+            }
+        }
+
+        DispenseRecord rec = clinicalFacade.dispensePrescriptionItem(rxId, itemId, pharmacistId, qty);
+
+        // Automatically generate an UNPAID invoice for the exact dispensed amount (full OR partial)
+        Prescription updatedRx = prescriptionManager.findById(rec.getPrescriptionId());
+        Medication dispensedMed = pharmacyManager.findById(rec.getMedicationId());
+        if (updatedRx != null && dispensedMed != null) {
+            String desc = "Medication: " + dispensedMed.getName()
+                    + " (" + rec.getPrescriptionId() + " / " + rec.getId() + ")";
+            InvoiceItem line = new InvoiceItem(
+                    "TMP-1", "TMP", desc, rec.getQuantity(), dispensedMed.getUnitPrice());
+            Invoice inv = billingManager.createInvoice(
+                    updatedRx.getPatientId(),
+                    updatedRx.getAppointmentId(),
+                    List.of(line),
+                    0.0);
+            logActivity("BILLING",
+                    String.format("Auto-invoice %s (EGP %.2f) for %s (%dx %s)",
+                            inv.getId(), inv.getTotal(), rec.getId(), rec.getQuantity(), dispensedMed.getName()),
+                    "Pharmacy Auto-Billing");
+        }
+        return rec;
+    }
+
+    @Override
+    public Invoice findInvoiceForDispense(String dispenseRecordId) {
+        if (dispenseRecordId == null || dispenseRecordId.trim().isEmpty()) return null;
+        String marker = "/ " + dispenseRecordId.trim() + ")";
+        for (Invoice inv : billingManager.getAllInvoices()) {
+            for (InvoiceItem item : inv.getItems()) {
+                if (item.getDescription().contains(marker)) {
+                    return inv;
+                }
+            }
+        }
+        return null;
     }
     @Override public List<DispenseRecord> getAllDispenseRecords() { return dispensingManager.getAllRecords(); }
     @Override public List<DispenseRecord> getDispenseRecordsForPrescription(String rxId) { return clinicalFacade.getDispensingHistory(rxId); }
@@ -530,34 +663,74 @@ public class HospitalServiceImpl implements HospitalService {
         return billingManager.createInvoice(pId, apptId, items, discount);
     }
     @Override
+    public List<backend.patterns.prototype.PaymentMethodPrototype> getPaymentMethodPrototypes() {
+        return billingManager.getPaymentMethodPrototypes();
+    }
+    @Override
     public Payment recordPayment(String invId, double amount, String method) {
         return billingManager.recordPayment(invId, amount, method);
+    }
+    @Override
+    public Payment recordPayment(String invId, double amount, String method, String referenceDetails) {
+        return billingManager.recordPayment(invId, amount, method, referenceDetails);
     }
     @Override public void cancelInvoice(String invId) { billingManager.cancelInvoice(invId); }
 
     // Staff Management
     @Override public List<Administrator> getAllAdministrators() { return administratorManager.getAllAdministrators(); }
     @Override public String generateNextAdministratorId() { return administratorManager.generateNextId(); }
-    @Override public void addAdministrator(Administrator admin) { administratorManager.addAdministrator(admin); }
-    @Override public void updateAdministrator(Administrator admin) { administratorManager.updateAdministrator(admin); }
+    @Override
+    public void addAdministrator(Administrator admin) {
+        if (admin != null) validateGlobalContactUniqueness(admin.getPhone(), admin.getEmail(), null);
+        administratorManager.addAdministrator(admin);
+    }
+    @Override
+    public void updateAdministrator(Administrator admin) {
+        if (admin != null) validateGlobalContactUniqueness(admin.getPhone(), admin.getEmail(), admin.getId());
+        administratorManager.updateAdministrator(admin);
+    }
     @Override public void setAdministratorActive(String id, boolean active) { administratorManager.setActive(id, active); }
 
     @Override public List<Receptionist> getAllReceptionists() { return receptionistManager.getAllReceptionists(); }
     @Override public String generateNextReceptionistId() { return receptionistManager.generateNextId(); }
-    @Override public void addReceptionist(Receptionist r) { receptionistManager.addReceptionist(r); }
-    @Override public void updateReceptionist(Receptionist r) { receptionistManager.updateReceptionist(r); }
+    @Override
+    public void addReceptionist(Receptionist r) {
+        if (r != null) validateGlobalContactUniqueness(r.getPhone(), r.getEmail(), null);
+        receptionistManager.addReceptionist(r);
+    }
+    @Override
+    public void updateReceptionist(Receptionist r) {
+        if (r != null) validateGlobalContactUniqueness(r.getPhone(), r.getEmail(), r.getId());
+        receptionistManager.updateReceptionist(r);
+    }
     @Override public void setReceptionistActive(String id, boolean active) { receptionistManager.setActive(id, active); }
 
     @Override public List<Pharmacist> getAllPharmacists() { return pharmacistManager.getAllPharmacists(); }
     @Override public List<Pharmacist> getActivePharmacists() { return pharmacistManager.getActivePharmacists(); }
     @Override public String generateNextPharmacistId() { return pharmacistManager.generateNextId(); }
-    @Override public void addPharmacist(Pharmacist ph) { pharmacistManager.addPharmacist(ph); }
-    @Override public void updatePharmacist(Pharmacist ph) { pharmacistManager.updatePharmacist(ph); }
+    @Override
+    public void addPharmacist(Pharmacist ph) {
+        if (ph != null) validateGlobalContactUniqueness(ph.getPhone(), ph.getEmail(), null);
+        pharmacistManager.addPharmacist(ph);
+    }
+    @Override
+    public void updatePharmacist(Pharmacist ph) {
+        if (ph != null) validateGlobalContactUniqueness(ph.getPhone(), ph.getEmail(), ph.getId());
+        pharmacistManager.updatePharmacist(ph);
+    }
     @Override public void setPharmacistActive(String id, boolean active) { pharmacistManager.setActive(id, active); }
 
     @Override public List<Accountant> getAllAccountants() { return accountantManager.getAllAccountants(); }
     @Override public String generateNextAccountantId() { return accountantManager.generateNextId(); }
-    @Override public void addAccountant(Accountant a) { accountantManager.addAccountant(a); }
-    @Override public void updateAccountant(Accountant a) { accountantManager.updateAccountant(a); }
+    @Override
+    public void addAccountant(Accountant a) {
+        if (a != null) validateGlobalContactUniqueness(a.getPhone(), a.getEmail(), null);
+        accountantManager.addAccountant(a);
+    }
+    @Override
+    public void updateAccountant(Accountant a) {
+        if (a != null) validateGlobalContactUniqueness(a.getPhone(), a.getEmail(), a.getId());
+        accountantManager.updateAccountant(a);
+    }
     @Override public void setAccountantActive(String id, boolean active) { accountantManager.setActive(id, active); }
 }

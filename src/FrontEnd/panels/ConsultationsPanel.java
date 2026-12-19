@@ -320,7 +320,8 @@ public class ConsultationsPanel extends JPanel implements RefreshablePanel {
 
         medBox.removeAllItems();
         for (Medication m : medsList) {
-            medBox.addItem(m.getId() + " - " + m.getName() + " (" + m.getStock() + ")");
+            String tagInfo = m.getAllergens().isEmpty() ? "" : " [Allergens: " + m.getAllergensDisplay() + "]";
+            medBox.addItem(m.getId() + " - " + m.getName() + " (" + m.getStock() + ")" + tagInfo);
         }
         onPatientSelected();
     }
@@ -483,12 +484,10 @@ public class ConsultationsPanel extends JPanel implements RefreshablePanel {
         Patient p = getCurrentPatient();
         List<String> conflicts = AllergyChecker.findConflicts(p, m);
         if (!conflicts.isEmpty()) {
-            boolean proceed = ErrorBox.confirm(this, "ALLERGY SAFETY WARNING",
-                    "Patient " + p.getName() + " has a recorded allergy to: "
-                            + String.join(", ", conflicts)
-                            + ".\nMedication '" + m.getName() + "' may cause an allergic reaction!\n\n"
-                            + "Do you still want to add this medication?");
-            if (!proceed) return;
+            ErrorBox.showError(this,
+                    "Cannot prescribe '" + m.getName() + "' for " + p.getName()
+                            + "!\nAllergy conflict detected:\n• " + String.join("\n• ", conflicts));
+            return;
         }
         try {
             int days = Integer.parseInt(daysField.getText().trim());

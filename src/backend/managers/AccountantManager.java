@@ -144,12 +144,13 @@ public class AccountantManager {
     }
 
     private boolean isDuplicate(String username, String phone, String email, String ignoreId) {
+        String normPhone = (phone == null) ? "" : phone.replaceAll("[^0-9]", "");
+        String normEmail = (email == null) ? "" : email.trim().toLowerCase();
         for (Accountant a : accountants) {
             if (ignoreId != null && a.getId().equalsIgnoreCase(ignoreId)) continue;
             if (a.getUsername().equalsIgnoreCase(username.trim())) return true;
-            if (a.getPhone().equals(phone.trim())) return true;
-            if (email != null && !email.trim().isEmpty()
-                    && a.getEmail().equalsIgnoreCase(email.trim())) return true;
+            if (!normPhone.isEmpty() && a.getPhone().replaceAll("[^0-9]", "").equals(normPhone)) return true;
+            if (!normEmail.isEmpty() && a.getEmail() != null && a.getEmail().trim().equalsIgnoreCase(normEmail)) return true;
         }
         return false;
     }

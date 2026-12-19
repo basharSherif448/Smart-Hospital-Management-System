@@ -28,18 +28,32 @@ public class QueueRepository implements Repository<QueueTicket> {
     }
 
     private void loadFromFile() {
+        String file = fileOperator.getFileName();
         tickets.clear();
-        for (String line : fileOperator.load()) {
+        List<String> lines;
+        try {
+            lines = fileOperator.load();
+        } catch (RuntimeException ex) {
+            backend.util.CsvLoadReporter.report(file, 0, ex.getMessage());
+            return;
+        }
+        int lineNo = 0;
+        for (String line : lines) {
+            lineNo++;
             if (line == null || line.trim().isEmpty() || line.trim().toLowerCase().startsWith("token,")) {
                 continue;
             }
             String[] p = line.split(",", -1);
             if (p.length != 8) {
+                backend.util.CsvLoadReporter.report(file, lineNo, "Expected 8 columns, found " + p.length + ".", line);
                 continue;
             }
             try {
                 String token = p[0].trim();
-                if (findById(token).isPresent()) continue;
+                if (findById(token).isPresent()) {
+                    backend.util.CsvLoadReporter.report(file, lineNo, "Duplicate queue token '" + token + "'.", line);
+                    continue;
+                }
                 QueueTicket ticket = new QueueTicket(
                         token,
                         p[1].trim(),
@@ -51,8 +65,8 @@ public class QueueRepository implements Repository<QueueTicket> {
                         Integer.parseInt(p[7].trim())
                 );
                 tickets.add(ticket);
-            } catch (RuntimeException ignored) {
-                // Skip malformed CSV rows safely
+            } catch (RuntimeException ex) {
+                backend.util.CsvLoadReporter.report(file, lineNo, ex.getMessage(), line);
             }
         }
     }

@@ -2,6 +2,7 @@ package backend.handlers;
 
 import backend.model.People.Patient;
 import backend.repository.FileOperator;
+import backend.util.CsvLoadReporter;
 import backend.util.ValidationHelper;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -22,35 +23,40 @@ public class PatientHandler {
 
     public static PatientHandler getInstance() {
         if (instance == null) {
-            instance=new PatientHandler("data/patients.csv");
+            instance = new PatientHandler("data/patients.csv");
         }
         return instance;
     }
 
     public List<Patient> loadPatients() {
-        List<String> lines = fileOperator.load();
+        String file = fileOperator.getFileName();
         List<Patient> patients = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
+        Set<String> seenPhones = new HashSet<>();
+        Set<String> seenEmails = new HashSet<>();
 
+        List<String> lines;
+        try {
+            lines = fileOperator.load();
+        } catch (RuntimeException ex) {
+            CsvLoadReporter.report(file, 0, ex.getMessage());
+            return patients;
+        }
+
+        int lineNo = 0;
         for (String line : lines) {
-            if (line == null || line.trim().isEmpty()) {
-                continue;
-            }
-            if (line.trim().toLowerCase().startsWith("id,")) {
-                continue;
-            }
+            lineNo++;
+            if (line == null || line.trim().isEmpty()) continue;
+            if (line.trim().toLowerCase().startsWith("id,")) continue;
 
             String[] parts = line.split(",", -1);
             if (parts.length != 10) {
+                CsvLoadReporter.report(file, lineNo, "Expected 10 columns, found " + parts.length + ".", line);
                 continue;
             }
 
             try {
                 String id = parts[0].trim();
-                if (seenIds.contains(id.toLowerCase())) {
-                    continue;
-                }
-
                 String name = parts[1].trim();
                 String phone = parts[2].trim();
                 String email = parts[3].trim();
@@ -71,9 +77,25 @@ public class PatientHandler {
 
                 String activeStr = parts[9].trim().toLowerCase();
                 if (!activeStr.equals("true") && !activeStr.equals("false")) {
+                    CsvLoadReporter.report(file, lineNo, "Invalid active flag '" + parts[9].trim() + "' (expected true/false).", line);
                     continue;
                 }
                 boolean active = Boolean.parseBoolean(activeStr);
+
+                String normPhone = phone.replaceAll("[^0-9]", "");
+                String normEmail = email.toLowerCase();
+                if (seenIds.contains(id.toLowerCase())) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate patient ID '" + id + "'.", line);
+                    continue;
+                }
+                if (!normPhone.isEmpty() && seenPhones.contains(normPhone)) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate patient phone number '" + phone + "'.", line);
+                    continue;
+                }
+                if (!normEmail.isEmpty() && seenEmails.contains(normEmail)) {
+                    CsvLoadReporter.report(file, lineNo, "Duplicate patient email address '" + email + "'.", line);
+                    continue;
+                }
 
                 Patient patient = new Patient(
                         id, name, phone, email, address, dob,
@@ -81,8 +103,10 @@ public class PatientHandler {
                 );
                 patients.add(patient);
                 seenIds.add(id.toLowerCase());
-            } catch (Exception e) {
-                // Skip malformed CSV row without crashing load
+                if (!normPhone.isEmpty()) seenPhones.add(normPhone);
+                if (!normEmail.isEmpty()) seenEmails.add(normEmail);
+            } catch (RuntimeException e) {
+                CsvLoadReporter.report(file, lineNo, e.getMessage(), line);
             }
         }
         return patients;

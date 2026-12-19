@@ -37,21 +37,31 @@ public class PharmacyManager {
     }
 
     public void updateMedication(String id, String newCategory,
-                                               int newReorderLevel, double newUnitPrice) {
+                                 int newReorderLevel, double newUnitPrice) {
+        Medication existing = requireMedication(id);
+        updateMedication(id, newCategory, newReorderLevel, newUnitPrice, existing.getAllergens());
+    }
+
+    public void updateMedication(String id, String newCategory,
+                                 int newReorderLevel, double newUnitPrice,
+                                 List<String> newAllergens) {
         Medication existing = requireMedication(id);
 
         String oldCategory = existing.getCategory();
         int oldReorderLevel = existing.getReorderLevel();
         double oldUnitPrice = existing.getUnitPrice();
+        List<String> oldAllergens = existing.getAllergens();
         try {
             existing.setCategory(newCategory);
             existing.setReorderLevel(newReorderLevel);
             existing.setUnitPrice(newUnitPrice);
+            existing.setAllergens(newAllergens);
             handler.saveAllMedications(medications);
         } catch (RuntimeException e) {
             existing.setCategory(oldCategory);
             existing.setReorderLevel(oldReorderLevel);
             existing.setUnitPrice(oldUnitPrice);
+            existing.setAllergens(oldAllergens);
             throw e;
         }
     }
