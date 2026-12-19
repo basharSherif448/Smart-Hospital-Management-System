@@ -1,0 +1,74 @@
+@startuml UC3_Billing_Reports_Admin
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Hospital Staff" as Staff
+actor Accountant
+actor Receptionist
+actor Doctor
+actor Pharmacist
+actor Administrator
+
+Staff <|-- Accountant
+Staff <|-- Receptionist
+Staff <|-- Doctor
+Staff <|-- Pharmacist
+Staff <|-- Administrator
+
+rectangle "CareFlow — Auth, Billing, Reports & Administration" {
+    usecase "Sign In (Role Selection)" as UC_Login
+    usecase "Authenticate via AuthProxy\n(Role-Specific Manager)" as UC_Auth
+    usecase "Sign Out" as UC_Logout
+    usecase "View Overview Dashboard\n& Live Activity Feed" as UC_Dash
+    usecase "View Departments & Doctors" as UC_ViewOrg
+
+    usecase "View Invoices & Balances" as UC_ViewInv
+    usecase "Generate Invoice" as UC_CreateInv
+    usecase "Apply Discount &\nCalculate Total (InvoiceBuilder)" as UC_CalcInv
+    usecase "Record Payment (Full / Partial)" as UC_Pay
+    usecase "Validate Amount <= Balance &\nUpdate InvoiceState" as UC_ValPay
+    usecase "Cancel Unpaid Invoice" as UC_CancelInv
+    usecase "View Payment History" as UC_PayHist
+
+    usecase "View Reports & Export CSV" as UC_Reports
+
+    usecase "Manage Departments\n(Add / Edit / Delete)" as UC_MgmtDept
+    usecase "Manage Doctors\n(Add / Edit / Toggle Active)" as UC_MgmtDoc
+    usecase "Manage Staff Accounts\n(Admin, Recep, Pharm, Acct)" as UC_MgmtStaff
+    usecase "View Pharmacist Directory" as UC_ViewPharm
+    usecase "View RBAC Permissions Matrix" as UC_RBAC
+}
+
+Staff --> UC_Login
+Staff --> UC_Logout
+Staff --> UC_Dash
+Staff --> UC_ViewOrg
+
+Receptionist --> UC_ViewInv
+
+Accountant --> UC_ViewInv
+Accountant --> UC_CreateInv
+Accountant --> UC_Pay
+Accountant --> UC_CancelInv
+Accountant --> UC_PayHist
+Accountant --> UC_Reports
+
+Pharmacist --> UC_ViewPharm
+
+Administrator --> UC_ViewInv
+Administrator --> UC_CreateInv
+Administrator --> UC_Pay
+Administrator --> UC_CancelInv
+Administrator --> UC_PayHist
+Administrator --> UC_Reports
+Administrator --> UC_MgmtDept
+Administrator --> UC_MgmtDoc
+Administrator --> UC_MgmtStaff
+Administrator --> UC_ViewPharm
+Administrator --> UC_RBAC
+
+UC_Login ..> UC_Auth : <<include>>
+UC_CreateInv ..> UC_CalcInv : <<include>>
+UC_Pay ..> UC_ValPay : <<include>>
+@enduml

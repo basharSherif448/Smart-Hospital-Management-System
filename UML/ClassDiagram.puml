@@ -1,0 +1,702 @@
+```plantuml
+@startuml CareFlow_Class_Diagram
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+
+package "FrontEnd (entry)" {
+    class main {
+        + {static} main(args: String[]): void
+    }
+    class Login {
+        - usernameField: JTextField
+        - passwordField: JPasswordField
+        - roleComboBox: JComboBox<Role>
+        - loginFrame: JFrame
+        - authProxy: AuthProxy
+        + initializeLoginGui(): void
+        - checkLogin(): void
+    }
+    class MainFrame {
+        - service: HospitalService
+        - authProxy: AuthProxy
+        - contentPanel: JPanel
+        - panels: Map<String, JPanel>
+        - switchPanel(title: String, panel: JPanel): void
+        - performLogout(): void
+    }
+    interface RefreshablePanel <<external>>
+}
+
+package "backend.model.enums" {
+    enum Role {
+        ADMIN
+        RECEPTIONIST
+        DOCTOR
+        PHARMACIST
+        ACCOUNTANT
+    }
+    enum AppointmentStatus {
+        BOOKED
+        CHECKED_IN
+        IN_PROGRESS
+        COMPLETED
+        CANCELLED
+        NO_SHOW
+    }
+    enum QueueStatus {
+        WAITING
+        CALLED
+        IN_CONSULTATION
+        SKIPPED
+        DONE
+        CANCELLED
+    }
+    enum Priority {
+        URGENT
+        HIGH
+        NORMAL
+    }
+    enum PrescriptionStatus {
+        PENDING
+        PARTIALLY_DISPENSED
+        DISPENSED
+        REJECTED
+        CANCELLED
+    }
+    enum InvoiceState {
+        UNPAID
+        PARTIALLY_PAID
+        PAID
+        CANCELLED
+    }
+    enum StockStatus {
+        IN_STOCK
+        LOW_STOCK
+        OUT_OF_STOCK
+    }
+    enum TestRequestStatus {
+        REQUESTED
+        COMPLETED
+        CANCELLED
+    }
+}
+
+package "backend.model.People" {
+    abstract class Person {
+        - id: String
+        - name: String
+        - phone: String
+        - email: String
+        + getId(): String
+        + getName(): String
+        + getPhone(): String
+        + getEmail(): String
+        + setPhone(phone: String): void
+        + toString(): String
+    }
+    class Patient {
+        - address: String
+        - dateOfBirth: LocalDate
+        - emergencyContactName: String
+        - emergencyContactPhone: String
+        - allergies: List<String>
+        - active: boolean
+        + getAge(): int
+        + isActive(): boolean
+        + setActive(active: boolean): void
+        + toString(): String
+    }
+}
+
+package "backend.model.People.Staff" {
+    class User {
+        - username: String
+        - password: String
+        - role: Role
+        - active: boolean
+        + getUsername(): String
+        + getPassword(): String
+        + getRole(): Role
+        + isActive(): boolean
+        + setActive(active: boolean): void
+        + toString(): String
+    }
+    class Administrator {
+        - title: String
+        + getTitle(): String
+        + setTitle(title: String): void
+    }
+    class Doctor {
+        - department: Department
+        - specialty: String
+        - workingDays: List<DayOfWeek>
+        - startTime: LocalTime
+        - endTime: LocalTime
+        - slotDurationMinutes: int
+        - consultationFee: double
+        + getDepartment(): Department
+        + setWorkingHours(start: LocalTime, end: LocalTime): void
+        + getSlotDurationMinutes(): int
+        + getConsultationFee(): double
+    }
+    class Receptionist {
+        - shift: String
+        + getShift(): String
+        + setShift(shift: String): void
+    }
+    class Pharmacist {
+        - licenseNumber: String
+        + getLicenseNumber(): String
+        + setLicenseNumber(license: String): void
+    }
+    class Accountant {
+        - desk: String
+        + getDesk(): String
+        + setDesk(desk: String): void
+    }
+}
+
+package "backend.model" {
+    class Department {
+        - id: String
+        - name: String
+        - description: String
+        - doctorCount: int
+        + getDoctorCount(): int
+        + setDoctorCount(count: int): void
+    }
+    class Appointment {
+        - id: String
+        - patientId: String
+        - doctorId: String
+        - departmentId: String
+        - date: LocalDate
+        - startTime: LocalTime
+        - endTime: LocalTime
+        - status: AppointmentStatus
+        - notes: String
+        + setTimeRange(start: LocalTime, end: LocalTime): void
+        + setStatus(status: AppointmentStatus): void
+    }
+    class QueueTicket {
+        - tokenNumber: String
+        - appointmentId: String
+        - patientId: String
+        - doctorId: String
+        - priority: Priority
+        - checkInTime: LocalTime
+        - status: QueueStatus
+        - noShowAttempts: int
+        + setStatus(status: QueueStatus): void
+        + setNoShowAttempts(n: int): void
+    }
+    class MedicalRecord {
+        - id: String
+        - patientId: String
+        - doctorId: String
+        - appointmentId: String
+        - visitDateTime: LocalDateTime
+        - bloodPressure: String
+        - heartRate: int
+        - temperatureC: double
+        - oxygenSaturation: int
+        - symptoms: String
+        - diagnosis: String
+        - notes: String
+    }
+    class TestRequest {
+        - id: String
+        - medicalRecordId: String
+        - patientId: String
+        - doctorId: String
+        - testName: String
+        - instructions: String
+        - requestedAt: LocalDateTime
+        - status: TestRequestStatus
+        + markCompleted(): void
+        + cancel(): void
+    }
+    class Prescription {
+        - id: String
+        - patientId: String
+        - doctorId: String
+        - appointmentId: String
+        - issueDate: LocalDate
+        - notes: String
+        - state: PrescriptionState
+        - items: List<PrescriptionItem>
+        + addItem(item: PrescriptionItem): void
+        + markPartiallyDispensed(): void
+        + markDispensed(): void
+        + reject(): void
+        + cancel(): void
+        + canDispense(): boolean
+        + getStatus(): PrescriptionStatus
+        + setStatus(status: PrescriptionStatus): void
+    }
+    class PrescriptionItem {
+        - id: String
+        - prescriptionId: String
+        - medicationId: String
+        - dosage: String
+        - frequency: String
+        - durationDays: int
+        - instructions: String
+        - quantityPrescribed: int
+        - quantityDispensed: int
+        + getRemainingQuantity(): int
+        + setQuantityDispensed(qty: int): void
+    }
+    class Medication {
+        - id: String
+        - name: String
+        - category: String
+        - stock: int
+        - reorderLevel: int
+        - unitPrice: double
+        + setStock(stock: int): void
+        + getStockStatus(): StockStatus
+    }
+    class DispenseRecord {
+        - id: String
+        - prescriptionId: String
+        - prescriptionItemId: String
+        - medicationId: String
+        - pharmacistId: String
+        - quantity: int
+        - dispensedAt: LocalDateTime
+    }
+    class Payment {
+        - id: String
+        - invoiceId: String
+        - amount: double
+        - method: String
+        - timestamp: LocalDateTime
+    }
+    class ActivityLogEntry {
+        - category: String
+        - message: String
+        - actor: String
+        - timestamp: LocalTime
+        + getFormattedTime(): String
+    }
+}
+
+package "backend.model.Invoices" {
+    class Invoice {
+        - id: String
+        - patientId: String
+        - appointmentId: String
+        - issueDate: LocalDate
+        - strategyName: String
+        - subtotal: double
+        - discount: double
+        - total: double
+        - amountPaid: double
+        - state: InvoiceState
+        - items: List<InvoiceItem>
+        - payments: List<Payment>
+        + addPayment(payment: Payment): void
+        + cancel(): void
+        + getBalanceDue(): double
+    }
+    class InvoiceItem {
+        - id: String
+        - invoiceId: String
+        - description: String
+        - quantity: int
+        - unitPrice: double
+        + getLineTotal(): double
+    }
+}
+
+package "backend.patterns.state.prescription" {
+    interface PrescriptionState {
+        + getStatus(): PrescriptionStatus
+        + canDispense(): boolean
+        + markPartiallyDispensed(): PrescriptionState
+        + markDispensed(): PrescriptionState
+        + reject(): PrescriptionState
+        + cancel(): PrescriptionState
+    }
+    class PrescriptionStateFactory <<final>> {
+        + {static} from(status: PrescriptionStatus): PrescriptionState
+    }
+    class PendingState
+    class PartiallyDispensedState
+    class DispensedState
+    class RejectedState
+    class CancelledState
+}
+
+package "backend.patterns.strategy" {
+    interface QueueStrategy {
+        + getName(): String
+        + sort(waitingTickets: List<QueueTicket>): List<QueueTicket>
+    }
+    class PriorityFirstStrategy {
+        + getName(): String
+        + sort(waitingTickets: List<QueueTicket>): List<QueueTicket>
+    }
+    class FifoStrategy {
+        + getName(): String
+        + sort(waitingTickets: List<QueueTicket>): List<QueueTicket>
+    }
+}
+
+package "backend.patterns.observer" {
+    interface DispensingObserver {
+        + onDispensed(record: DispenseRecord, med: Medication, remaining: int): void
+    }
+    class LowStockObserver {
+        - alerts: List<String>
+        + onDispensed(record: DispenseRecord, med: Medication, remaining: int): void
+        + getAlerts(): List<String>
+        + clearAlerts(): void
+    }
+}
+
+package "backend.patterns.builder" {
+    class InvoiceBuilder {
+        - id: String
+        - patientId: String
+        - appointmentId: String
+        - issueDate: LocalDate
+        - discount: double
+        - items: List<InvoiceItem>
+        + addItem(item: InvoiceItem): InvoiceBuilder
+        + build(): Invoice
+    }
+    class PrescriptionBuilder {
+        - id: String
+        - patientId: String
+        - doctorId: String
+        - appointmentId: String
+        - issueDate: LocalDate
+        - notes: String
+        - items: List<PrescriptionItem>
+        + addItem(item: PrescriptionItem): PrescriptionBuilder
+        + build(): Prescription
+    }
+}
+
+package "backend.patterns.facade" {
+    class ConsultationPharmacyFacade {
+        - medicalRecords: MedicalRecordManager
+        - prescriptions: PrescriptionManager
+        - pharmacy: PharmacyManager
+        - dispensing: DispensingManager
+        + createConsultation(...): MedicalRecord
+        + requestTest(...): TestRequest
+        + createPrescriptionForConsultation(...): Prescription
+        + addPrescriptionItem(rxId: String, item: PrescriptionItem): void
+        + dispensePrescriptionItem(...): DispenseRecord
+        + getPatientMedicalHistory(patientId: String): List<MedicalRecord>
+        + getDispensingHistory(rxId: String): List<DispenseRecord>
+        + getLowStockMedications(): List<Medication>
+    }
+}
+
+package "backend.patterns.proxy" {
+    interface AuthService {
+        + authenticate(user: String, pass: String, role: Role): User
+        + openSession(user: String, pass: String, role: Role): HospitalService
+        + getCurrentUser(): User
+        + logout(): void
+        + isUsernameTaken(user: String, ignoreId: String): boolean
+    }
+    class AuthProxy {
+        - administratorManager: AdministratorManager
+        - doctorManager: DoctorManager
+        - receptionistManager: ReceptionistManager
+        - pharmacistManager: PharmacistManager
+        - accountantManager: AccountantManager
+        - realHospitalService: HospitalServiceImpl
+        - currentUser: User
+        + findRoleForCredentials(user: String, pass: String): Role
+        + openSession(user: String, pass: String, role: Role): HospitalService
+    }
+    interface HospitalService {
+        + getCurrentUser(): User
+        + getCurrentRole(): Role
+        + canAccessModule(moduleName: String): boolean
+        + bookAppointment(...): Appointment
+        + dispenseItem(...): DispenseRecord
+        + createInvoice(...): Invoice
+        + recordPayment(...): Payment
+    }
+    class HospitalServiceProxy {
+        - currentUser: User
+        - realService: HospitalServiceImpl
+        - authProxy: AuthProxy
+        - requireRoles(action: String, allowed: Role...): void
+        - requireDoctorOwns(entityDoctorId: String, action: String): void
+        - checkCrossRoleUsername(user: String, ignoreId: String): void
+    }
+    class HospitalServiceImpl {
+        - {static} MAX_ACTIVITY_LOG: int = 50
+        - activityLog: LinkedList<ActivityLogEntry>
+        - clinicalFacade: ConsultationPharmacyFacade
+        - lowStockObserver: LowStockObserver
+        + logActivity(cat: String, msg: String, actor: String): void
+        - validateClinicalLink(...): void
+    }
+}
+
+package "backend.repository" {
+    interface "Repository<T>" as Repository {
+        + save(object: T): void
+        + findById(id: String): Optional<T>
+        + findAll(): List<T>
+        + update(object: T): void
+        + deleteById(id: String): void
+    }
+    class "FileOperator<T>" as FileOperator {
+        - filePath: String
+        + {static} ensureDirectoryExists(path: String): void
+        + load(): List<String>
+        + save(item: T): void
+        + saveAll(items: List<T>): void
+    }
+    class AppointmentRepository {
+        - appointments: List<Appointment>
+        - fileOperator: FileOperator<Appointment>
+    }
+    class QueueRepository {
+        - tickets: List<QueueTicket>
+        - fileOperator: FileOperator<QueueTicket>
+    }
+}
+
+package "backend.handlers" {
+    class AdministratorHandler <<singleton>>
+    class ReceptionistHandler <<singleton>>
+    class PharmacistHandler <<singleton>>
+    class AccountantHandler <<singleton>>
+    class DoctorHandler <<singleton>>
+    class DepartmentHandler <<singleton>>
+    class PatientHandler <<singleton>>
+    class BillingHandler <<singleton>>
+    class AppointmentHandler {
+        - appointmentRepository: Repository<Appointment>
+    }
+    class QueueHandler {
+        - queueRepository: Repository<QueueTicket>
+        - appointmentRepository: Repository<Appointment>
+        - strategy: QueueStrategy
+        - {static} MAX_NO_SHOW_ATTEMPTS: int = 2
+        + addToQueue(apptId: String, priority: Priority): QueueTicket
+        + callNextPatient(doctorId: String): QueueTicket
+        + handleNoResponse(token: String): void
+    }
+    class MedicalRecordHandler
+    class PrescriptionHandler
+    class MedicationHandler
+    class DispensingHandler
+}
+
+package "backend.managers" {
+    class AdministratorManager <<singleton>>
+    class ReceptionistManager <<singleton>>
+    class PharmacistManager <<singleton>>
+    class AccountantManager <<singleton>>
+    class DoctorManager <<singleton>>
+    class DepartmentManager <<singleton>>
+    class PatientManager <<singleton>>
+    class BillingManager <<singleton>>
+    class AppointmentManager {
+        - handler: AppointmentHandler
+        - appointments: List<Appointment>
+        + bookAppointment(...): Appointment
+        + rescheduleAppointment(...): void
+        + cancelAppointment(id: String): void
+        + checkInAppointment(id: String): void
+        + startAppointment(id: String): void
+        + completeAppointment(id: String): void
+        + markNoShow(id: String): void
+    }
+    class QueueManager {
+        - handler: QueueHandler
+        + setStrategy(strategy: QueueStrategy): void
+    }
+    class MedicalRecordManager
+    class PrescriptionManager
+    class PharmacyManager
+    class DispensingManager {
+        - records: List<DispenseRecord>
+        - observers: List<DispensingObserver>
+        + addObserver(o: DispensingObserver): void
+        + dispenseItem(rxId: String, itemId: String, pharmId: String, qty: int): DispenseRecord
+    }
+}
+
+package "backend.util" {
+    class ValidationHelper {
+        + {static} isValidString(data: String): boolean
+        + {static} isValidName(data: String): boolean
+        + {static} isValidPhone(phone: String): boolean
+        + {static} isValidEmail(email: String): boolean
+        + {static} isValidUsername(u: String): boolean
+        + {static} isValidPassword(p: String): boolean
+        + {static} isValidBloodPressure(bp: String): boolean
+    }
+    class AllergyChecker <<final>> {
+        + {static} findConflicts(p: Patient, m: Medication): List<String>
+    }
+}
+
+' === Inheritance ===
+Person <|-- Patient
+Person <|-- User
+User <|-- Administrator
+User <|-- Doctor
+User <|-- Receptionist
+User <|-- Pharmacist
+User <|-- Accountant
+
+' === Interface Realizations ===
+AuthService <|.. AuthProxy
+HospitalService <|.. HospitalServiceImpl
+HospitalService <|.. HospitalServiceProxy
+PrescriptionState <|.. PendingState
+PrescriptionState <|.. PartiallyDispensedState
+PrescriptionState <|.. DispensedState
+PrescriptionState <|.. RejectedState
+PrescriptionState <|.. CancelledState
+QueueStrategy <|.. PriorityFirstStrategy
+QueueStrategy <|.. FifoStrategy
+DispensingObserver <|.. LowStockObserver
+Repository <|.. AppointmentRepository
+Repository <|.. QueueRepository
+
+' === Composition (strong ownership) ===
+Prescription "1" *-- "0..*" PrescriptionItem : items
+Prescription "1" *-- "1" PrescriptionState : state
+Invoice "1" *-- "1..*" InvoiceItem : items
+Invoice "1" *-- "0..*" Payment : payments
+AuthProxy "1" *-- "1" HospitalServiceImpl : creates/owns
+HospitalServiceImpl "1" *-- "1" ConsultationPharmacyFacade : owns
+HospitalServiceImpl "1" *-- "1" LowStockObserver : owns
+HospitalServiceImpl "1" *-- "0..50" ActivityLogEntry : logs
+
+' === Aggregation (shared lifecycle) ===
+Department "1" o-- "0..*" Doctor : assigns
+HospitalServiceProxy "1" o-- "1" HospitalServiceImpl : delegates to
+HospitalServiceProxy "1" o-- "1" User : currentUser
+HospitalServiceProxy "1" o-- "0..1" AuthProxy : authProxy
+QueueHandler "1" o-- "1" QueueStrategy : strategy
+DispensingManager "1" o-- "0..*" DispensingObserver : notifies
+ConsultationPharmacyFacade "1" o-- "1" MedicalRecordManager
+ConsultationPharmacyFacade "1" o-- "1" PrescriptionManager
+ConsultationPharmacyFacade "1" o-- "1" PharmacyManager
+ConsultationPharmacyFacade "1" o-- "1" DispensingManager
+AuthProxy "1" o-- "1" AdministratorManager
+AuthProxy "1" o-- "1" DoctorManager
+AuthProxy "1" o-- "1" ReceptionistManager
+AuthProxy "1" o-- "1" PharmacistManager
+AuthProxy "1" o-- "1" AccountantManager
+
+' === Domain Associations (by ID reference) with Multiplicities ===
+Patient "1" -- "0..*" Appointment : books
+Doctor "1" -- "0..*" Appointment : attends
+Department "1" -- "0..*" Appointment : hosts
+Appointment "1" -- "0..1" QueueTicket : generates
+Patient "1" -- "0..*" MedicalRecord : has
+Doctor "1" -- "0..*" MedicalRecord : authors
+Appointment "0..1" -- "0..1" MedicalRecord : documented by
+MedicalRecord "1" -- "0..*" TestRequest : orders
+Patient "1" -- "0..*" Prescription : receives
+Doctor "1" -- "0..*" Prescription : issues
+Appointment "0..1" -- "0..*" Prescription : linked to
+PrescriptionItem "0..*" --> "1" Medication : references
+DispenseRecord "0..*" --> "1" Prescription : audits
+DispenseRecord "0..*" --> "1" PrescriptionItem : item
+DispenseRecord "0..*" --> "1" Medication : deducts
+DispenseRecord "0..*" --> "1" Pharmacist : dispensed by
+Patient "1" -- "0..*" Invoice : billed to
+Appointment "0..1" -- "0..*" Invoice : invoiced for
+
+' === Layer Wiring ===
+main ..> AuthProxy : creates
+main ..> Login : launches
+Login o-- AuthProxy
+Login ..> MainFrame : opens on success
+MainFrame o-- HospitalService
+MainFrame o-- AuthProxy
+AuthProxy ..> HospitalServiceProxy : instantiates
+
+HospitalServiceImpl o-- AdministratorManager
+HospitalServiceImpl o-- DoctorManager
+HospitalServiceImpl o-- ReceptionistManager
+HospitalServiceImpl o-- PharmacistManager
+HospitalServiceImpl o-- AccountantManager
+HospitalServiceImpl o-- DepartmentManager
+HospitalServiceImpl o-- PatientManager
+HospitalServiceImpl o-- AppointmentManager
+HospitalServiceImpl o-- QueueManager
+HospitalServiceImpl o-- MedicalRecordManager
+HospitalServiceImpl o-- PrescriptionManager
+HospitalServiceImpl o-- PharmacyManager
+HospitalServiceImpl o-- DispensingManager
+HospitalServiceImpl o-- BillingManager
+
+AppointmentManager o-- AppointmentHandler
+AppointmentManager o-- DoctorManager
+AppointmentManager o-- PatientManager
+QueueManager o-- QueueHandler
+BillingManager o-- BillingHandler
+BillingManager o-- PatientManager
+DoctorManager o-- DoctorHandler
+DoctorManager o-- DepartmentManager
+DepartmentManager o-- DepartmentHandler
+PatientManager o-- PatientHandler
+AdministratorManager o-- AdministratorHandler
+ReceptionistManager o-- ReceptionistHandler
+PharmacistManager o-- PharmacistHandler
+AccountantManager o-- AccountantHandler
+MedicalRecordManager o-- MedicalRecordHandler
+PrescriptionManager o-- PrescriptionHandler
+PharmacyManager o-- MedicationHandler
+DispensingManager o-- DispensingHandler
+DispensingManager o-- PharmacyManager
+DispensingManager o-- PrescriptionManager
+DispensingManager o-- PharmacistManager
+
+AppointmentHandler o-- Repository
+QueueHandler o-- Repository
+AppointmentRepository *-- FileOperator
+QueueRepository *-- FileOperator
+AdministratorHandler *-- FileOperator
+ReceptionistHandler *-- FileOperator
+PharmacistHandler *-- FileOperator
+AccountantHandler *-- FileOperator
+DoctorHandler *-- FileOperator
+DepartmentHandler *-- FileOperator
+PatientHandler *-- FileOperator
+BillingHandler *-- "3" FileOperator
+MedicalRecordHandler *-- "2" FileOperator
+PrescriptionHandler *-- "2" FileOperator
+MedicationHandler *-- FileOperator
+DispensingHandler *-- FileOperator
+
+' === Key Dependencies ===
+Prescription ..> PrescriptionStateFactory : uses
+PrescriptionStateFactory ..> PrescriptionStatus
+BillingManager ..> InvoiceBuilder : uses
+InvoiceBuilder ..> Invoice : builds
+PrescriptionManager ..> PrescriptionBuilder : uses
+PrescriptionBuilder ..> Prescription : builds
+AllergyChecker ..> Patient
+AllergyChecker ..> Medication
+Person ..> ValidationHelper
+Patient ..> ValidationHelper
+Appointment ..> AppointmentStatus
+QueueTicket ..> QueueStatus
+QueueTicket ..> Priority
+Medication ..> StockStatus
+TestRequest ..> TestRequestStatus
+Invoice ..> InvoiceState
+User ..> Role
+@enduml

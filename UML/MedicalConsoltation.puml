@@ -1,0 +1,78 @@
+@startuml UC2_Consultation_Prescription_Pharmacy
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor Doctor
+actor Pharmacist
+actor Administrator
+actor Accountant
+
+rectangle "CareFlow — Consultations, Prescriptions & Pharmacy" {
+    usecase "View Patient Medical History" as UC_Hist
+    usecase "Create / Update Medical Record" as UC_MR
+    usecase "Record Vitals, Symptoms,\nDiagnosis & Notes" as UC_Vitals
+    usecase "Request Diagnostic Test" as UC_ReqTest
+    usecase "Complete / Cancel Test Request" as UC_ModTest
+    usecase "View Prescriptions" as UC_ViewRx
+    usecase "Issue Prescription" as UC_CreateRx
+    usecase "Add Prescription Items &\nValidate Medication IDs" as UC_AddRxItem
+    usecase "Cancel Prescription (PENDING)" as UC_CancelRx
+    usecase "Reject Prescription (PENDING)" as UC_RejectRx
+    usecase "Search & View Medications" as UC_ViewMed
+    usecase "Add / Update Medication" as UC_EditMed
+    usecase "Restock Medication" as UC_Restock
+    usecase "Dispense Medication Item\n(Full or Partial)" as UC_Dispense
+    usecase "Verify Stock & Remaining Qty" as UC_CheckStock
+    usecase "Deduct Inventory & Save\nDispenseRecord Audit Log" as UC_LogDisp
+    usecase "Trigger Low-Stock Alert" as UC_LowAlert
+    usecase "View All Dispensing Logs" as UC_AllLogs
+    usecase "View Prescription Dispensing Log" as UC_RxLogs
+    usecase "View / Clear Low-Stock Alerts" as UC_Alerts
+}
+
+Doctor --> UC_Hist
+Doctor --> UC_MR
+Doctor --> UC_ReqTest
+Doctor --> UC_ModTest
+Doctor --> UC_ViewRx
+Doctor --> UC_CreateRx
+Doctor --> UC_CancelRx
+Doctor --> UC_ViewMed
+Doctor --> UC_RxLogs
+
+Pharmacist --> UC_Hist
+Pharmacist --> UC_ViewRx
+Pharmacist --> UC_RejectRx
+Pharmacist --> UC_ViewMed
+Pharmacist --> UC_EditMed
+Pharmacist --> UC_Restock
+Pharmacist --> UC_Dispense
+Pharmacist --> UC_AllLogs
+Pharmacist --> UC_RxLogs
+Pharmacist --> UC_Alerts
+
+Administrator --> UC_Hist
+Administrator --> UC_MR
+Administrator --> UC_ReqTest
+Administrator --> UC_ModTest
+Administrator --> UC_ViewRx
+Administrator --> UC_CreateRx
+Administrator --> UC_CancelRx
+Administrator --> UC_RejectRx
+Administrator --> UC_ViewMed
+Administrator --> UC_EditMed
+Administrator --> UC_Restock
+Administrator --> UC_Dispense
+Administrator --> UC_AllLogs
+Administrator --> UC_RxLogs
+Administrator --> UC_Alerts
+
+Accountant --> UC_ViewRx
+
+UC_MR ..> UC_Vitals : <<include>>
+UC_CreateRx ..> UC_AddRxItem : <<include>>
+UC_Dispense ..> UC_CheckStock : <<include>>
+UC_Dispense ..> UC_LogDisp : <<include>>
+UC_LowAlert ..> UC_Dispense : <<extend>>
+@enduml

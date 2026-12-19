@@ -1,0 +1,133 @@
+@startuml Sequence_Prescription_Workflow
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Doctor
+actor Pharmacist
+participant "HospitalServiceProxy\n(Proxy #2)" as Proxy
+participant "HospitalServiceImpl\n(RealSubject)" as Service
+participant "ConsultationPharmacy\nFacade" as Facade
+participant "PrescriptionBuilder" as Builder
+participant "PrescriptionManager /\nHandler" as RxMgr
+participant "Prescription\n(State Context)" as Rx
+participant "DispensingManager /\nHandler" as DispMgr
+participant "PharmacyManager /\nMedicationHandler" as PharmMgr
+participant "LowStockObserver" as Observer
+
+== 1. Issue Prescription (Doctor) ==
+Doctor -> Builder : setId(), setPatientId(), setDoctorId(),\nsetAppointmentId(), addItem(...), build()
+activate Builder
+Builder -> Rx : new Prescription(..., PENDING, items)
+note right of Rx
+    Uses PrescriptionStateFactory.from(PENDING)
+    -> PendingState
+end note
+Builder --> Doctor : Prescription (preview)
+deactivate Builder
+
+Doctor -> Proxy : createPrescription(builder)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, DOCTOR)\n& requireDoctorOwns(doctorId, apptId)
+Proxy -> Service : createPrescription(builder)
+activate Service
+Service -> Service : validateClinicalLink(patient, doctor, appt)
+loop for each PrescriptionItem
+    Service -> PharmMgr : findById(item.medicationId)
+    PharmMgr --> Service : Medication (must exist)
+end
+Service -> RxMgr : createPrescription(builder)
+activate RxMgr
+RxMgr -> RxMgr : saveAllPrescriptions()\n(prescriptions.csv + prescription_items.csv)
+RxMgr --> Service : Prescription (PENDING)
+deactivate RxMgr
+Service --> Proxy : Prescription
+deactivate Service
+Proxy -> Service : logActivity("PHARMACY", "Issued prescription ...", user)
+Proxy --> Doctor : Prescription (RX-xxxx)
+deactivate Proxy
+
+== 2. Pharmacist Reviews Prescription ==
+Pharmacist -> Proxy : getAllPrescriptions() / findPrescriptionById(rxId)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, DOCTOR, PHARMACIST, ACCOUNTANT)
+Proxy -> Service : findPrescriptionById(rxId)
+Service --> Proxy : Prescription
+Proxy --> Pharmacist : Prescription & items
+deactivate Proxy
+
+alt Reject prescription (only while PENDING)
+    Pharmacist -> Proxy : rejectPrescription(rxId)
+    activate Proxy
+    Proxy -> Proxy : requireRoles(ADMIN, PHARMACIST)
+    Proxy -> Service : rejectPrescription(rxId)
+    Service -> RxMgr : rejectPrescription(rxId)
+    RxMgr -> Rx : reject() [PendingState -> RejectedState]
+    RxMgr -> RxMgr : saveAllPrescriptions()
+    Proxy -> Service : logActivity("PHARMACY", "Rejected prescription", user)
+    Proxy --> Pharmacist : REJECTED
+    deactivate Proxy
+else Cancel prescription (Doctor / Admin, only while PENDING)
+    Doctor -> Proxy : cancelPrescription(rxId)
+    activate Proxy
+    Proxy -> Proxy : requireRoles(ADMIN, DOCTOR) & requireDoctorOwns()
+    Proxy -> Service : cancelPrescription(rxId)
+    Service -> RxMgr : cancelPrescription(rxId)
+    RxMgr -> Rx : cancel() [PendingState -> CancelledState]
+    RxMgr -> RxMgr : saveAllPrescriptions()
+    Proxy -> Service : logActivity("PHARMACY", "Cancelled prescription", user)
+    Proxy --> Doctor : CANCELLED
+    deactivate Proxy
+else Dispense medication item (full or partial)
+    Pharmacist -> Proxy : dispenseItem(rxId, itemId, pharmacistId, qty)
+    activate Proxy
+    Proxy -> Proxy : requireRoles(ADMIN, PHARMACIST)\n& pharmacistId == currentUser.id
+    Proxy -> Service : dispenseItem(rxId, itemId, pharmacistId, qty)
+    activate Service
+    Service -> Facade : dispensePrescriptionItem(rxId, itemId, pharmacistId, qty)
+    activate Facade
+    Facade -> DispMgr : dispenseItem(rxId, itemId, pharmacistId, qty)
+    activate DispMgr
+
+    DispMgr -> DispMgr : verify qty > 0, active pharmacist,\nrx.canDispense(), qty <= remaining,\nqty <= medication.stock
+
+    alt Validation fails
+        DispMgr --> Proxy : throw IllegalArgumentException / IllegalStateException
+        Proxy --> Pharmacist : rejection message (stock unchanged)
+    else Valid dispense
+        DispMgr -> DispMgr : snapshot oldStock, oldDispensed, oldStatus\n& create DispenseRecord (DSP-xxxx)
+        DispMgr -> PharmMgr : med.setStock(oldStock - qty)
+        DispMgr -> Rx : item.setQuantityDispensed(oldDispensed + qty)
+        alt All items fully dispensed
+            DispMgr -> Rx : markDispensed() [-> DispensedState]
+        else Some quantity remains
+            DispMgr -> Rx : markPartiallyDispensed() [-> PartiallyDispensedState]
+        end
+        DispMgr -> PharmMgr : saveInventory() (medications.csv)
+        DispMgr -> RxMgr : saveChanges() (prescriptions.csv & items)
+        DispMgr -> DispMgr : records.add(record) & saveAll(dispensing_log.csv)
+
+        opt Persistence failure (RuntimeException)
+            DispMgr -> DispMgr : restore oldStock, oldDispensed, oldStatus\n& remove record; best-effort re-save
+            DispMgr --> Proxy : throw IllegalStateException (rolled back)
+        end
+
+        DispMgr -> Observer : onDispensed(record, medication, remainingStock)
+        activate Observer
+        opt remainingStock <= medication.reorderLevel
+            Observer -> Observer : record "LOW STOCK" alert
+        end
+        deactivate Observer
+
+        DispMgr --> Facade : DispenseRecord
+        deactivate DispMgr
+        Facade --> Service : DispenseRecord
+        deactivate Facade
+        Service --> Proxy : DispenseRecord
+        deactivate Service
+        Proxy -> Service : logActivity("PHARMACY", "Dispensed ...", user)
+        Proxy --> Pharmacist : DispenseRecord (DISPENSED / PARTIALLY_DISPENSED)
+        deactivate Proxy
+    end
+end
+@enduml

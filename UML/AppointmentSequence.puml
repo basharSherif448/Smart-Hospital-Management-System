@@ -1,0 +1,156 @@
+@startuml Sequence_Appointment_Lifecycle
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor Receptionist
+actor Doctor
+participant "HospitalServiceProxy\n(Proxy #2)" as Proxy
+participant "HospitalServiceImpl\n(RealSubject)" as Service
+participant "AppointmentManager" as ApptMgr
+participant "AppointmentRepository\n(appointments.csv)" as ApptRepo
+participant "QueueManager /\nQueueHandler" as Queue
+participant "QueueRepository\n(queue.csv)" as QueueRepo
+
+== 1. Book Appointment ==
+Receptionist -> Proxy : bookAppointment(pId, dId, deptId, date, start, end, notes)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, RECEPTIONIST)
+Proxy -> Service : bookAppointment(...)
+activate Service
+Service -> ApptMgr : bookAppointment(...)
+activate ApptMgr
+ApptMgr -> ApptMgr : validate IDs, active patient/doctor,\ndepartment match, working slot & overlaps
+alt Valid slot
+    ApptMgr -> ApptRepo : save(Appointment [BOOKED])
+    activate ApptRepo
+    ApptRepo --> ApptMgr : persisted
+    deactivate ApptRepo
+    ApptMgr --> Service : Appointment (APT-xxx)
+    Service --> Proxy : Appointment
+    Proxy -> Service : logActivity("APPOINTMENT", "Booked ...", user)
+    Proxy --> Receptionist : Appointment (BOOKED)
+else Invalid / occupied slot
+    ApptMgr --> Proxy : throw IllegalArgumentException
+    Proxy --> Receptionist : error dialog
+end
+deactivate ApptMgr
+deactivate Service
+deactivate Proxy
+
+opt Reschedule while BOOKED
+    Receptionist -> Proxy : rescheduleAppointment(apptId, newDate, newStart, newEnd)
+    activate Proxy
+    Proxy -> Service : rescheduleAppointment(...)
+    Service -> ApptMgr : rescheduleAppointment(...)
+    ApptMgr -> ApptRepo : update(Appointment)
+    Proxy -> Service : logActivity("APPOINTMENT", "rescheduled", user)
+    Proxy --> Receptionist : updated
+    deactivate Proxy
+end
+
+== 2. Patient Check-In & Queue Token ==
+Receptionist -> Proxy : checkInAppointment(apptId)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, RECEPTIONIST)
+Proxy -> Service : checkInAppointment(apptId)
+activate Service
+Service -> ApptMgr : checkInAppointment(apptId)
+activate ApptMgr
+ApptMgr -> ApptMgr : verify status == BOOKED && date == today
+ApptMgr -> ApptRepo : update(status = CHECKED_IN)
+deactivate ApptMgr
+deactivate Service
+Proxy -> Service : logActivity("QUEUE", "Patient checked in", user)
+deactivate Proxy
+
+Receptionist -> Proxy : addToQueue(apptId, priority)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, RECEPTIONIST)
+Proxy -> Service : addToQueue(apptId, priority)
+activate Service
+Service -> Queue : addToQueue(apptId, priority)
+activate Queue
+Queue -> ApptRepo : findById(apptId) [verify CHECKED_IN & today]
+Queue -> Queue : generateNextToken() (A-xxx)
+Queue -> QueueRepo : save(QueueTicket [WAITING])
+Queue --> Service : QueueTicket
+deactivate Queue
+Service --> Proxy : QueueTicket
+deactivate Service
+Proxy -> Service : logActivity("QUEUE", "Issued token ...", user)
+Proxy --> Receptionist : QueueTicket (WAITING)
+deactivate Proxy
+
+== 3. Call Next Patient ==
+Doctor -> Proxy : callNextPatient(doctorId)
+activate Proxy
+Proxy -> Proxy : requireRoles(ADMIN, DOCTOR)\n& verify own doctorId
+Proxy -> Service : callNextPatient(effectiveDoctorId)
+activate Service
+Service -> Queue : callNextPatient(effectiveDoctorId)
+activate Queue
+Queue -> Queue : ensure no CALLED or IN_CONSULTATION\nticket for doctor
+Queue -> Queue : strategy.sort(waitingTickets)\n(PriorityFirst or FIFO)
+Queue -> QueueRepo : update(next [CALLED])
+Queue --> Service : QueueTicket (CALLED)
+deactivate Queue
+Service --> Proxy : QueueTicket
+deactivate Service
+Proxy -> Service : logActivity("QUEUE", "Called patient token ...", user)
+Proxy --> Doctor : QueueTicket (CALLED)
+deactivate Proxy
+
+alt Patient does not respond
+    Doctor -> Proxy : handleQueueNoResponse(token)
+    activate Proxy
+    Proxy -> Service : handleQueueNoResponse(token)
+    activate Service
+    Service -> Queue : handleNoResponse(token)
+    activate Queue
+    Queue -> Queue : attempts++ ; status = SKIPPED
+    Queue -> QueueRepo : update(ticket)
+    opt attempts >= 2 (MAX_NO_SHOW_ATTEMPTS)
+        Queue -> ApptRepo : update(Appointment [NO_SHOW])
+    end
+    deactivate Queue
+    Service -> ApptMgr : syncFromRepository()
+    deactivate Service
+    Proxy -> Service : logActivity("QUEUE", "Skipped ...", user)
+    Proxy --> Doctor : ticket SKIPPED (or NO_SHOW)
+    deactivate Proxy
+else Patient responds -> Start & Complete Visit
+    == 4. Start Consultation ==
+    Doctor -> Proxy : startQueueConsultation(token)
+    activate Proxy
+    Proxy -> Proxy : requireRoles(ADMIN, DOCTOR)\n& requireDoctorOwns(ticket.doctorId)
+    Proxy -> Service : startQueueConsultation(token)
+    activate Service
+    Service -> ApptMgr : getAppointmentById(ticket.apptId)\n[verify CHECKED_IN & no other IN_PROGRESS]
+    Service -> Queue : startConsultation(token)
+    Queue -> QueueRepo : update(ticket [IN_CONSULTATION])
+    Service -> ApptMgr : startAppointment(apptId)
+    ApptMgr -> ApptRepo : update(appt [IN_PROGRESS])
+    Service --> Proxy : started
+    deactivate Service
+    Proxy -> Service : logActivity("CONSULTATION", "entered consultation", user)
+    Proxy --> Doctor : IN_PROGRESS
+    deactivate Proxy
+
+    == 5. Complete Visit ==
+    Doctor -> Proxy : completeAppointment(apptId)
+    activate Proxy
+    Proxy -> Proxy : requireRoles(ADMIN, DOCTOR)\n& requireDoctorOwns(appt.doctorId)
+    Proxy -> Service : completeAppointment(apptId)
+    activate Service
+    Service -> Queue : completeQueueTicket(token)
+    Queue -> QueueRepo : update(ticket [DONE])
+    Service -> ApptMgr : completeAppointment(apptId)
+    ApptMgr -> ApptRepo : update(appt [COMPLETED])
+    Service --> Proxy : completed
+    deactivate Service
+    Proxy -> Service : logActivity("CONSULTATION", "Completed appointment", user)
+    Proxy --> Doctor : COMPLETED
+    deactivate Proxy
+end
+@enduml

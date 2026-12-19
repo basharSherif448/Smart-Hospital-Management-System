@@ -1,20 +1,43 @@
-# Smart Hospital Management System (CareFlow — Completed)
+# Smart Hospital Management System (CareFlow)
 
-A complete, single-threaded Java Swing desktop application implementing the Alexandria University Programming II Smart Hospital Management System specification.
+A Java Swing desktop application built for the **Alexandria University — Faculty of Engineering (CCE)** Programming II (Fall 2026) final project. It simulates core daily hospital operations across five staff roles with CSV-based persistence and a layered OOP architecture.
 
-> **Cloned & Completed Copy:** All changes were made inside `Smart-Hospital-Management-System-Completed` (the original project directory was kept untouched).
+## Features & User Roles
+| Role | Primary Responsibilities |
+|---|---|
+| **Administrator (`ADMIN`)** | Manage departments, doctors, staff accounts (all 5 roles), system overview, billing, reports, and RBAC matrix. |
+| **Receptionist (`RECEPTIONIST`)** | Register/edit patients, book/reschedule/cancel appointments, check patients in, issue queue tokens, and view billing. |
+| **Doctor (`DOCTOR`)** | Manage own queue, record vitals/diagnoses/medical records, request tests, issue prescriptions, and complete visits. |
+| **Pharmacist (`PHARMACIST`)** | Review prescriptions, manage medication inventory, restock items, dispense prescriptions (full/partial/reject), and monitor low-stock alerts. |
+| **Accountant (`ACCOUNTANT`)** | Generate invoices with discounts, record full/partial payments, manage unpaid balances, and view financial reports. |
 
-## Key Architectural Highlights
-- **Zero Threads / Zero Concurrency APIs:** All `synchronized` keywords, `CopyOnWriteArrayList`, and `SwingUtilities.invokeLater` calls were removed per updated requirements.
-- **Two-Layer Proxy Architecture:**
-  1. **Proxy #1 — `AuthProxy` (`Login` -> `MainFrame`):** Holds all 5 role-specific staff managers (`AdministratorManager`, `DoctorManager`, `ReceptionistManager`, `PharmacistManager`, `AccountantManager`) and verifies credentials directly against the manager matching the selected role. Replaces the former monolithic `UserManager` / `UserHandler` and `users.csv`.
-  2. **Proxy #2 — `HospitalServiceProxy` (`MainFrame` -> Managers):** Implements `HospitalService` (Protection + Activity Logging Proxy). Enforces Role-Based Access Control (RBAC) on every operation (throwing `SecurityException` on unauthorized access) and records live activity events for the Dashboard.
-- **Complete Administrator & Staff Management:** Clean `Administrator` model + `AdministratorManager` + `AdministratorHandler` (`data/administrators.csv`), plus dedicated managers/handlers for `Receptionist`, `Pharmacist` (now extending `User`), and `Accountant`.
-- **Complete CareFlow GUI (11 Panels):** Overview Dashboard (KPI cards, weekly Java 2D chart, live activity feed, today's schedule), Patients, Departments, Doctors, Appointments (with daily Doctor Schedule Grid), Patient Queue (with live `PriorityFirstStrategy` vs `FifoStrategy` switcher), Consultations (vitals, diagnosis, tests, prescription builder), Pharmacy (inventory, low-stock observer alerts, dispensing, audit log), Billing (master-detail invoices & payments), Reports (with CSV export), and Administration (staff accounts CRUD + RBAC matrix).
-- **Reliable CSV Persistence:** UTF-8 safe `FileOperator` with atomic temp-file replacement, plus CSV persistence added to `AppointmentRepository` (`data/appointments.csv`) and `QueueRepository` (`data/queue.csv`).
+## Architecture & Design Patterns
+The project follows a layered structure (`FrontEnd` -> `backend.patterns.proxy` -> `backend.managers` -> `backend.handlers` / `backend.repository` -> `data/*.csv`).
+
+- **Proxy (Structural, 2 layers):** `AuthProxy` (`Login` -> `MainFrame`) authenticates credentials against the selected role's manager and creates a session; `HospitalServiceProxy` enforces RBAC (`SecurityException` on unauthorized calls) and logs dashboard activities.
+- **Facade (Structural):** `ConsultationPharmacyFacade` simplifies access across `MedicalRecordManager`, `PrescriptionManager`, `PharmacyManager`, and `DispensingManager`.
+- **Builder (Creational):** `InvoiceBuilder` and `PrescriptionBuilder` construct validated `Invoice` and `Prescription` aggregates.
+- **Simple Factory (Creational helper):** `PrescriptionStateFactory` maps `PrescriptionStatus` enum values to state objects.
+- **State (Behavioral):** `PrescriptionState` (`PendingState`, `PartiallyDispensedState`, `DispensedState`, `RejectedState`, `CancelledState`) enforces valid prescription transitions.
+- **Strategy (Behavioral):** `QueueStrategy` switches live queue ordering between `PriorityFirstStrategy` and `FifoStrategy`.
+- **Observer (Behavioral):** `DispensingObserver` / `LowStockObserver` generates alerts when dispensing drops stock to or below a medication's reorder level.
+- **Singleton:** Used for core managers and CSV handlers (`getInstance()`) *(does not count toward the 5-pattern minimum)*.
+
+> **Execution Model:** This build runs **single-threaded** (no explicit threads, `synchronized` blocks, or concurrent collections) and uses atomic temporary-file replacement (`FileOperator.saveAll`) plus in-memory rollbacks on persistence failure.
+
+## Project Structure
+- `src/main.java` — Application entry point (`main` class).
+- `src/FrontEnd/` — `Login`, `MainFrame`, 11 Swing panels (`FrontEnd.panels`), and UI utilities (`FrontEnd.util`).
+- `src/backend/model/` — Domain models, `Invoices/`, `People/`, `People/Staff/`, and `enums/`.
+- `src/backend/managers/` — 14 business-logic managers.
+- `src/backend/handlers/` — 14 persistence/coordination handlers.
+- `src/backend/repository/` — Generic `Repository<T>`, `FileOperator<T>`, `AppointmentRepository`, and `QueueRepository`.
+- `src/backend/patterns/` — `builder/`, `facade/`, `observer/`, `proxy/`, `state/prescription/`, and `strategy/`.
+- `src/backend/util/` — `ValidationHelper` and `AllergyChecker`.
+- `data/` — 18 CSV files storing staff, patients, departments, appointments, queue, medical records, test requests, prescriptions, medications, dispensing logs, invoices, and payments.
 
 ## Demo Login Accounts
-| Role | Username | Password | CSV File |
+| Role | Username | Password | Data File |
 |---|---|---|---|
 | `ADMIN` | `admin` | `admin123` | `data/administrators.csv` |
 | `RECEPTIONIST` | `recep` | `recep123` | `data/receptionists.csv` |
@@ -22,17 +45,13 @@ A complete, single-threaded Java Swing desktop application implementing the Alex
 | `PHARMACIST` | `pharma` | `pharma123` | `data/pharmacists.csv` |
 | `ACCOUNTANT` | `account` | `account123` | `data/accountants.csv` |
 
-*(Additional doctor, receptionist, and pharmacist accounts are also seeded in `data/*.csv`.)*
+*(Additional seeded accounts exist in `data/doctors.csv`, `data/receptionists.csv`, and `data/pharmacists.csv`.)*
 
-## How to Compile & Run (JDK 25)
-From the project root (`Smart-Hospital-Management-System-Completed`):
+## How to Run (JDK 25)
+Open the project folder in **IntelliJ IDEA** (configured with JDK 25) and run `src/main.java`, or compile and run from the project root:
 
+**Windows (PowerShell):**
 ```powershell
-$javac = "C:\Program Files\Java\jdk-25.0.2\bin\javac.exe"
-$java  = "C:\Program Files\Java\jdk-25.0.2\bin\java.exe"
 $files = Get-ChildItem -Path src -Recurse -Filter "*.java" | ForEach-Object FullName
-& $javac -encoding UTF-8 -d out\production\Smart-Hospital-Management-System @files
-& $java -cp out\production\Smart-Hospital-Management-System main
-```
-
-Or open the folder directly in **IntelliJ IDEA** (JDK 25) and run `src/main.java`.
+javac -encoding UTF-8 -d out\production\Smart-Hospital-Management-System @files
+java -cp out\production\Smart-Hospital-Management-System main

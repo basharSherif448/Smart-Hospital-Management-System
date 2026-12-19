@@ -1,0 +1,89 @@
+@startuml UC1_Patients_Appointments_Queue
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor Receptionist
+actor Doctor
+actor Administrator
+actor Accountant
+actor Pharmacist
+
+rectangle "CareFlow — Patients, Appointments & Live Queue" {
+    usecase "Register Patient" as UC_Reg
+    usecase "Edit / Deactivate Patient" as UC_EditPat
+    usecase "Search & View Patients" as UC_ViewPat
+    usecase "View Appointments & Schedules" as UC_ViewAppt
+    usecase "Book Appointment" as UC_Book
+    usecase "Reschedule Appointment" as UC_Resched
+    usecase "Cancel Appointment" as UC_Cancel
+    usecase "Cancel Linked Queue Ticket" as UC_CancelQ
+    usecase "Mark Appointment NO_SHOW\n(past end time)" as UC_NoShow
+    usecase "Check In Appointment" as UC_CheckIn
+    usecase "Issue Queue Token (Enqueue)" as UC_Enqueue
+    usecase "Switch Queue Strategy\n(PriorityFirst / FIFO)" as UC_Strat
+    usecase "View Live Queue" as UC_ViewQ
+    usecase "Call Next Patient" as UC_Call
+    usecase "Mark No Response / Skip" as UC_Skip
+    usecase "Auto-Mark NO_SHOW\n(2nd missed call)" as UC_AutoNS
+    usecase "Return Skipped Patient to Queue" as UC_Return
+    usecase "Start Consultation" as UC_Start
+    usecase "Complete Visit" as UC_Complete
+    usecase "Validate Active Records,\nWorking Hours & Slot Overlap" as UC_ValSlot
+    usecase "Sort Waiting Queue" as UC_SortQ
+}
+
+Receptionist --> UC_Reg
+Receptionist --> UC_EditPat
+Receptionist --> UC_ViewPat
+Receptionist --> UC_ViewAppt
+Receptionist --> UC_Book
+Receptionist --> UC_Resched
+Receptionist --> UC_Cancel
+Receptionist --> UC_NoShow
+Receptionist --> UC_CheckIn
+Receptionist --> UC_Enqueue
+Receptionist --> UC_Strat
+Receptionist --> UC_ViewQ
+Receptionist --> UC_Skip
+Receptionist --> UC_Return
+
+Doctor --> UC_ViewPat
+Doctor --> UC_ViewAppt
+Doctor --> UC_Strat
+Doctor --> UC_ViewQ
+Doctor --> UC_Call
+Doctor --> UC_Skip
+Doctor --> UC_Return
+Doctor --> UC_Start
+Doctor --> UC_Complete
+
+Administrator --> UC_Reg
+Administrator --> UC_EditPat
+Administrator --> UC_ViewPat
+Administrator --> UC_ViewAppt
+Administrator --> UC_Book
+Administrator --> UC_Resched
+Administrator --> UC_Cancel
+Administrator --> UC_NoShow
+Administrator --> UC_CheckIn
+Administrator --> UC_Enqueue
+Administrator --> UC_Strat
+Administrator --> UC_ViewQ
+Administrator --> UC_Call
+Administrator --> UC_Skip
+Administrator --> UC_Return
+Administrator --> UC_Start
+Administrator --> UC_Complete
+
+Accountant --> UC_ViewPat
+Accountant --> UC_ViewAppt
+Pharmacist --> UC_ViewPat
+
+UC_Book ..> UC_ValSlot : <<include>>
+UC_Resched ..> UC_ValSlot : <<include>>
+UC_CancelQ ..> UC_Cancel : <<extend>>
+UC_Enqueue ..> UC_SortQ : <<include>>
+UC_Call ..> UC_SortQ : <<include>>
+UC_AutoNS ..> UC_Skip : <<extend>>
+@enduml

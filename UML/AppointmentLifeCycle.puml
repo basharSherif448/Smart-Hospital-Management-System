@@ -1,0 +1,31 @@
+@startuml Appointment_State_Diagram
+skinparam shadowing false
+skinparam state {
+    BackgroundColor #F8FAFC
+    BorderColor #0F172A
+    ArrowColor #334155
+}
+
+[*] --> BOOKED : bookAppointment()\n[active patient & doctor,\nvalid working slot, no overlap]
+
+BOOKED --> BOOKED : rescheduleAppointment(newDate, newStart, newEnd)\n[active patient, available new slot,\nno patient overlap]
+
+BOOKED --> CHECKED_IN : checkInAppointment()\n[appointment.date == today]
+
+BOOKED --> CANCELLED : cancelAppointment()
+
+BOOKED --> NO_SHOW : markNoShow()\n[date < today OR\n(date == today && now >= endTime)]
+
+CHECKED_IN --> IN_PROGRESS : startAppointment() / startQueueConsultation()\n[doctor has no other IN_PROGRESS visit;\nif queued, ticket is CALLED or IN_CONSULTATION]
+
+CHECKED_IN --> CANCELLED : cancelAppointment()\n[no linked ticket IN_CONSULTATION or DONE] /\ncancel linked queue ticket if present
+
+CHECKED_IN --> NO_SHOW : QueueHandler.handleNoResponse(token)\n[ticket.noShowAttempts >= 2 (MAX_NO_SHOW_ATTEMPTS)] /\nsyncFromRepository()
+
+IN_PROGRESS --> COMPLETED : completeAppointment() / completeQueueTicket()\n[if queued, ticket is IN_CONSULTATION -> DONE]
+
+COMPLETED --> [*]
+CANCELLED --> [*]
+NO_SHOW --> [*]
+
+@enduml
